@@ -18,3 +18,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0011](0011-protobuf-contracts-checked-in-ci-no-registry.md) | Enforce Protobuf contracts in CI with Buf; no runtime schema registry | accepted |
 | [0012](0012-monorepo-structured-for-later-split.md) | Monorepo, structured so it can be split later | accepted |
 | [0013](0013-service-boundaries-by-business-capability.md) | Service boundaries grouped by business area | accepted |
+| [0014](0014-language-per-service-by-strength.md) | Language per service, chosen by each language's strengths | accepted |
