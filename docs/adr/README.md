@@ -20,3 +20,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0013](0013-service-boundaries-by-business-capability.md) | Service boundaries grouped by business area | accepted |
 | [0014](0014-language-per-service-by-strength.md) | Language per service, chosen by each language's strengths | accepted |
 | [0015](0015-identity-as-oauth2-oidc-provider.md) | Identity service is an OAuth2/OIDC provider built with Spring Authorization Server | accepted |
+| [0016](0016-spring-cloud-gateway-at-the-edge.md) | Spring Cloud Gateway at the edge | accepted |
