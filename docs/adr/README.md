@@ -23,3 +23,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0016](0016-spring-cloud-gateway-at-the-edge.md) | Spring Cloud Gateway at the edge | accepted |
 | [0017](0017-token-validation-at-gateway-only.md) | Validate tokens at the gateway only; services trust gateway-supplied identity | accepted |
 | [0018](0018-primary-client-is-browser-spa-built-later.md) | Primary client is a browser SPA, built later | accepted |
+| [0019](0019-bff-pattern-at-gateway.md) | Backend-for-Frontend (BFF) pattern at the gateway for the browser SPA | accepted |
