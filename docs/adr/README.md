@@ -8,7 +8,8 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0001](0001-project-purpose-is-learning.md) | Project purpose is learning | accepted |
 | [0002](0002-functional-scope.md) | Functional scope of the platform | accepted |
 | [0003](0003-architecture-first-then-phased-delivery.md) | Architecture first, then phased delivery | accepted |
-| [0004](0004-local-first-development-with-localstack.md) | Local-first development with Docker Compose and LocalStack | accepted |
+| [0004](0004-local-first-development-with-localstack.md) | Local-first development with Docker Compose and LocalStack | superseded by [0008](0008-s3-api-object-storage-seaweedfs-then-aws-s3.md) |
 | [0005](0005-apache-kafka-as-event-backbone.md) | Apache Kafka as the event backbone | accepted |
 | [0006](0006-drop-aws-lambda.md) | Drop AWS Lambda; use containerised services for all compute | accepted |
 | [0007](0007-app-level-sweeper-for-orphaned-uploads.md) | Application-level sweeper for orphaned uploads | accepted |
+| [0008](0008-s3-api-object-storage-seaweedfs-then-aws-s3.md) | S3-API object storage: SeaweedFS first, AWS S3 later; drop LocalStack | accepted |
