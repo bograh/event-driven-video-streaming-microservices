@@ -17,3 +17,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0010](0010-protobuf-for-event-payloads.md) | Protocol Buffers for event payloads | accepted |
 | [0011](0011-protobuf-contracts-checked-in-ci-no-registry.md) | Enforce Protobuf contracts in CI with Buf; no runtime schema registry | accepted |
 | [0012](0012-monorepo-structured-for-later-split.md) | Monorepo, structured so it can be split later | accepted |
+| [0013](0013-service-boundaries-by-business-capability.md) | Service boundaries grouped by business area | accepted |
