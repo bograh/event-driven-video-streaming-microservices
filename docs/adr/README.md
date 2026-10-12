@@ -22,3 +22,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0015](0015-identity-as-oauth2-oidc-provider.md) | Identity service is an OAuth2/OIDC provider built with Spring Authorization Server | accepted |
 | [0016](0016-spring-cloud-gateway-at-the-edge.md) | Spring Cloud Gateway at the edge | accepted |
 | [0017](0017-token-validation-at-gateway-only.md) | Validate tokens at the gateway only; services trust gateway-supplied identity | accepted |
+| [0018](0018-primary-client-is-browser-spa-built-later.md) | Primary client is a browser SPA, built later | accepted |
