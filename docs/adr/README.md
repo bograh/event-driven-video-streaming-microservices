@@ -11,3 +11,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0004](0004-local-first-development-with-localstack.md) | Local-first development with Docker Compose and LocalStack | accepted |
 | [0005](0005-apache-kafka-as-event-backbone.md) | Apache Kafka as the event backbone | accepted |
 | [0006](0006-drop-aws-lambda.md) | Drop AWS Lambda; use containerised services for all compute | accepted |
+| [0007](0007-app-level-sweeper-for-orphaned-uploads.md) | Application-level sweeper for orphaned uploads | accepted |
