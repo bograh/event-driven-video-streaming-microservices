@@ -14,3 +14,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0007](0007-app-level-sweeper-for-orphaned-uploads.md) | Application-level sweeper for orphaned uploads | accepted |
 | [0008](0008-s3-api-object-storage-seaweedfs-then-aws-s3.md) | S3-API object storage: SeaweedFS first, AWS S3 later; drop LocalStack | accepted |
 | [0009](0009-apache-kafka-official-image-kraft.md) | Run upstream Apache Kafka (official image, KRaft mode) locally | accepted |
+| [0010](0010-protobuf-for-event-payloads.md) | Protocol Buffers for event payloads | accepted |
