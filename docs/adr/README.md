@@ -1,0 +1,11 @@
+# Architecture Decision Records
+
+The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
+
+| # | Title | Status |
+|---|-------|--------|
+| [0000](0000-use-madr-for-architecture-decisions.md) | Use MADR to record architecture decisions | accepted |
+| [0001](0001-project-purpose-is-learning.md) | Project purpose is learning | accepted |
+| [0002](0002-functional-scope.md) | Functional scope of the platform | accepted |
+| [0003](0003-architecture-first-then-phased-delivery.md) | Architecture first, then phased delivery | accepted |
+| [0004](0004-local-first-development-with-localstack.md) | Local-first development with Docker Compose and LocalStack | accepted |
