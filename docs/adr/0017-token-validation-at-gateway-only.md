@@ -23,7 +23,7 @@ Chosen option: "Gateway only". The gateway validates the JWT and forwards the ca
 This choice is only safe if these hold:
 
 * The gateway strips any client-supplied identity headers before adding its own, so clients cannot spoof them
-* Downstream services are not reachable except through the gateway. In Docker Compose this means only the gateway, and Identity's public auth endpoints, are exposed to the host. Services share an internal network.
+* Downstream services are not reachable except through the gateway. In Docker Compose this means only the gateway (and possibly Identity's public OAuth2/OIDC endpoints) is exposed to the host. Services share an internal network. Whether Identity's endpoints are reached through the gateway or exposed directly is a separate decision.
 
 Header names and the exact claims forwarded will be fixed in the API design.
 
