@@ -9,3 +9,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0002](0002-functional-scope.md) | Functional scope of the platform | accepted |
 | [0003](0003-architecture-first-then-phased-delivery.md) | Architecture first, then phased delivery | accepted |
 | [0004](0004-local-first-development-with-localstack.md) | Local-first development with Docker Compose and LocalStack | accepted |
+| [0005](0005-apache-kafka-as-event-backbone.md) | Apache Kafka as the event backbone | accepted |
