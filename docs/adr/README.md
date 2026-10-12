@@ -27,3 +27,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0020](0020-gateway-sessions-in-redis-8.md) | Gateway sessions stored in Redis 8 via Spring Session | accepted |
 | [0021](0021-single-origin-identity-behind-gateway.md) | Single public origin: Identity's OAuth2/OIDC endpoints are routed through the gateway | accepted |
 | [0022](0022-shared-postgres-server-database-per-service.md) | Shared PostgreSQL server with a separate logical database per service | accepted |
+| [0023](0023-analytics-view-counts-in-postgres.md) | Analytics stores view counts in its own PostgreSQL database | accepted |
