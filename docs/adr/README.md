@@ -23,7 +23,7 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0016](0016-spring-cloud-gateway-at-the-edge.md) | Spring Cloud Gateway at the edge | accepted |
 | [0017](0017-token-validation-at-gateway-only.md) | Validate tokens at the gateway only; services trust gateway-supplied identity | accepted |
 | [0018](0018-primary-client-is-browser-spa-built-later.md) | Primary client is a browser SPA, built later | accepted |
-| [0019](0019-bff-pattern-at-gateway.md) | Backend-for-Frontend (BFF) pattern at the gateway for the browser SPA | accepted |
+| [0019](0019-bff-pattern-at-gateway.md) | Backend-for-Frontend (BFF) pattern at the gateway for the browser SPA | superseded by [0028](0028-dual-auth-paths-at-gateway.md) |
 | [0020](0020-gateway-sessions-in-redis-8.md) | Gateway sessions stored in Redis 8 via Spring Session | accepted |
 | [0021](0021-single-origin-identity-behind-gateway.md) | Single public origin: Identity's OAuth2/OIDC endpoints are routed through the gateway | accepted |
 | [0022](0022-shared-postgres-server-database-per-service.md) | Shared PostgreSQL server with a separate logical database per service | accepted |
@@ -32,3 +32,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0025](0025-resilience-patterns-in-scope.md) | Circuit breakers and resilience patterns are in scope | accepted |
 | [0026](0026-async-only-between-services-by-default.md) | Asynchronous-only communication between services by default; synchronous calls are ADR-justified exceptions | accepted |
 | [0027](0027-notification-channels-email-and-sse.md) | Notification channels: email and Server-Sent Events | accepted |
+| [0028](0028-dual-auth-paths-at-gateway.md) | Two auth paths at the gateway: BFF session for the browser, bearer tokens for mobile and tools | accepted |
