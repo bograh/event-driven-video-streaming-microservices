@@ -31,3 +31,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0024](0024-media-processing-job-state-in-postgres.md) | Media Processing keeps job state in its own PostgreSQL database | accepted |
 | [0025](0025-resilience-patterns-in-scope.md) | Circuit breakers and resilience patterns are in scope | accepted |
 | [0026](0026-async-only-between-services-by-default.md) | Asynchronous-only communication between services by default; synchronous calls are ADR-justified exceptions | accepted |
+| [0027](0027-notification-channels-email-and-sse.md) | Notification channels: email and Server-Sent Events | accepted |
