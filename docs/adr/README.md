@@ -34,3 +34,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0027](0027-notification-channels-email-and-sse.md) | Notification channels: email and Server-Sent Events | accepted |
 | [0028](0028-dual-auth-paths-at-gateway.md) | Two auth paths at the gateway: BFF session for the browser, bearer tokens for mobile and tools | accepted |
 | [0029](0029-notification-state-in-postgres.md) | Notification keeps its state in its own PostgreSQL database | accepted |
+| [0030](0030-mailpit-for-local-email.md) | Mailpit catches outgoing email in local development | accepted |
