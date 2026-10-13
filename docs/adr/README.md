@@ -33,3 +33,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0026](0026-async-only-between-services-by-default.md) | Asynchronous-only communication between services by default; synchronous calls are ADR-justified exceptions | accepted |
 | [0027](0027-notification-channels-email-and-sse.md) | Notification channels: email and Server-Sent Events | accepted |
 | [0028](0028-dual-auth-paths-at-gateway.md) | Two auth paths at the gateway: BFF session for the browser, bearer tokens for mobile and tools | accepted |
+| [0029](0029-notification-state-in-postgres.md) | Notification keeps its state in its own PostgreSQL database | accepted |
