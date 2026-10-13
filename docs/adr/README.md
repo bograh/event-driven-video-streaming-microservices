@@ -28,3 +28,5 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0021](0021-single-origin-identity-behind-gateway.md) | Single public origin: Identity's OAuth2/OIDC endpoints are routed through the gateway | accepted |
 | [0022](0022-shared-postgres-server-database-per-service.md) | Shared PostgreSQL server with a separate logical database per service | accepted |
 | [0023](0023-analytics-view-counts-in-postgres.md) | Analytics stores view counts in its own PostgreSQL database | accepted |
+| [0024](0024-media-processing-job-state-in-postgres.md) | Media Processing keeps job state in its own PostgreSQL database | accepted |
+| [0025](0025-resilience-patterns-in-scope.md) | Circuit breakers and resilience patterns are in scope | accepted |
