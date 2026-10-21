@@ -44,3 +44,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0037](0037-franz-go-kafka-client.md) | franz-go as the Go Kafka client | accepted |
 | [0038](0038-resilience4j-and-failsafe-go.md) | Resilience4j (used directly) in the Spring services and failsafe-go in the Go services | accepted |
 | [0039](0039-java-25-spring-boot-4-1-go-1-26.md) | Java 25, Spring Boot 4.1.x and Go 1.26 | accepted |
+| [0040](0040-maven-for-java-builds.md) | Maven builds the Spring Boot services and the gateway | accepted |
