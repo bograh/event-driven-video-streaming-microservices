@@ -38,3 +38,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0031](0031-one-kafka-topic-per-event-type.md) | One Kafka topic per event type | accepted |
 | [0032](0032-version-guard-and-precondition-checks.md) | Consumers check entity versions and business preconditions before processing an event | accepted |
 | [0033](0033-entity-id-as-default-partition-key.md) | Entity ID is the default Kafka partition key | accepted |
+| [0034](0034-transactional-outbox-publish-after-commit.md) | Transactional outbox: publish right after commit, with a sweeper as backstop | accepted |
