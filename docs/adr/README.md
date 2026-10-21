@@ -48,3 +48,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0041](0041-contracts-built-as-local-packages.md) | Protobuf contracts are built as local packages that services depend on | accepted |
 | [0042](0042-choreography-with-video-owning-lifecycle.md) | Choreographed video pipeline, with Video as the sole owner of video lifecycle state | accepted |
 | [0043](0043-pause-partition-during-transcoding.md) | Media Processing pauses the partition while a transcoding job runs | accepted |
+| [0044](0044-failed-and-stuck-transcodes.md) | Failed and stuck transcodes: Media Processing protects itself, Video runs a watchdog, and late successes are accepted | accepted |
