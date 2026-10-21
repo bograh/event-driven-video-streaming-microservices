@@ -41,3 +41,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0034](0034-transactional-outbox-publish-after-commit.md) | Transactional outbox: publish right after commit, with a sweeper as backstop | accepted |
 | [0035](0035-idempotency-strategy-per-effect-type.md) | Consumer idempotency: a strategy per type of effect, with a unique ID on every event | accepted |
 | [0036](0036-classify-errors-then-retry-dlt-or-pause.md) | Consumers classify failures: permanent → DLT, transient → blocking retry, outage → pause | accepted |
+| [0037](0037-franz-go-kafka-client.md) | franz-go as the Go Kafka client | accepted |
