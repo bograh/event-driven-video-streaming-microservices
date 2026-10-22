@@ -54,3 +54,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0047](0047-each-service-deletes-what-it-wrote.md) | On video deletion, each service deletes the storage objects it wrote | accepted |
 | [0048](0048-public-playback-visibility-later.md) | Ready videos are publicly watchable now; owner-chosen visibility comes in a later phase | accepted |
 | [0049](0049-playback-via-gateway-media-route.md) | Playlists and segments are served through a read-only gateway route onto the storage output prefix | accepted |
+| [0050](0050-thumbnails-as-parallel-step.md) | Thumbnails are produced by a separate, parallel step that Video fans in | accepted |
