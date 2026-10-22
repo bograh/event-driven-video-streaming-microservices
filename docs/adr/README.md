@@ -53,3 +53,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0046](0046-small-fixed-rendition-ladder.md) | Small fixed rendition ladder (360p/720p/1080p, H.264 + AAC), capped at source resolution | accepted |
 | [0047](0047-each-service-deletes-what-it-wrote.md) | On video deletion, each service deletes the storage objects it wrote | accepted |
 | [0048](0048-public-playback-visibility-later.md) | Ready videos are publicly watchable now; owner-chosen visibility comes in a later phase | accepted |
+| [0049](0049-playback-via-gateway-media-route.md) | Playlists and segments are served through a read-only gateway route onto the storage output prefix | accepted |
