@@ -69,3 +69,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0062](0062-engagement-event-partition-keys.md) | Engagement events use the default entity-ID partition key (comment ID; `videoId:userId` for likes) | accepted |
 | [0063](0063-notification-routing-and-inbox.md) | Notification routing per event, with a stored in-app inbox | accepted |
 | [0064](0064-identity-publishes-user-events.md) | Identity publishes user lifecycle events with full user state | accepted |
+| [0065](0065-compacted-state-topics-for-bootstrap.md) | Compacted state topics per entity let new or rebuilt consumers bootstrap | accepted |
