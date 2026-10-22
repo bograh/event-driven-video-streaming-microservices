@@ -68,3 +68,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0061](0061-engagement-owns-counts-publishes-facts.md) | Engagement owns like and comment counts and publishes like and comment events | accepted |
 | [0062](0062-engagement-event-partition-keys.md) | Engagement events use the default entity-ID partition key (comment ID; `videoId:userId` for likes) | accepted |
 | [0063](0063-notification-routing-and-inbox.md) | Notification routing per event, with a stored in-app inbox | accepted |
+| [0064](0064-identity-publishes-user-events.md) | Identity publishes user lifecycle events with full user state | accepted |
