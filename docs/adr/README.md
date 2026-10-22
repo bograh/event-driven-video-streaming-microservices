@@ -73,3 +73,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0066](0066-user-deletion-full-cascade.md) | User deletion cascades fully through events | accepted |
 | [0067](0067-sse-fan-out-via-kafka-broadcast.md) | SSE fan-out across Notification instances uses a Kafka broadcast topic | accepted |
 | [0068](0068-opentelemetry-with-grafana-lgtm.md) | Observability: OpenTelemetry everywhere, Grafana LGTM stack locally | accepted |
+| [0069](0069-kafbat-ui-for-local-kafka.md) | Kafbat UI for browsing Kafka locally | accepted |
