@@ -26,6 +26,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -163,6 +164,11 @@ class SeaweedFsS3CompatibilityTest {
 
     var head = s3.headObject(r -> r.bucket(BUCKET).key(key));
     assertThat(head.contentLength()).isEqualTo((long) part1.length + part2.length);
+
+    byte[] expected = new byte[part1.length + part2.length];
+    System.arraycopy(part1, 0, expected, 0, part1.length);
+    System.arraycopy(part2, 0, expected, part1.length, part2.length);
+    assertThat(s3.getObjectAsBytes(r -> r.bucket(BUCKET).key(key)).asByteArray()).isEqualTo(expected);
   }
 
   @Test
@@ -170,10 +176,20 @@ class SeaweedFsS3CompatibilityTest {
     String key = newKey();
     String uploadId = s3.createMultipartUpload(r -> r.bucket(BUCKET).key(key)).uploadId();
 
+    var uploaded = s3.uploadPart(r -> r.bucket(BUCKET).key(key).uploadId(uploadId).partNumber(1),
+        RequestBody.fromBytes("some bytes".getBytes()));
+
+    assertThat(s3.listMultipartUploads(r -> r.bucket(BUCKET)).uploads())
+        .anyMatch(u -> u.uploadId().equals(uploadId));
+
     s3.abortMultipartUpload(r -> r.bucket(BUCKET).key(key).uploadId(uploadId));
 
-    var uploads = s3.listMultipartUploads(r -> r.bucket(BUCKET)).uploads();
-    assertThat(uploads).noneMatch(u -> u.uploadId().equals(uploadId));
+    assertThat(s3.listMultipartUploads(r -> r.bucket(BUCKET)).uploads())
+        .noneMatch(u -> u.uploadId().equals(uploadId));
+    assertThatThrownBy(() -> s3.completeMultipartUpload(r -> r.bucket(BUCKET).key(key).uploadId(uploadId)
+            .multipartUpload(CompletedMultipartUpload.builder()
+                .parts(CompletedPart.builder().partNumber(1).eTag(uploaded.eTag()).build()).build())))
+        .isInstanceOf(S3Exception.class);
   }
 
   @Test
@@ -185,7 +201,7 @@ class SeaweedFsS3CompatibilityTest {
   @Test
   void unsignedRequestIsRejected() throws Exception {
     String key = newKey();
-    s3.putObject(r -> r.bucket(BUCKET).key(key), software.amazon.awssdk.core.sync.RequestBody.fromString("x"));
+    s3.putObject(r -> r.bucket(BUCKET).key(key), RequestBody.fromString("x"));
     URI endpoint = URI.create("http://" + SEAWEED.getHost() + ":" + SEAWEED.getMappedPort(8333));
 
     var response = HTTP.send(HttpRequest.newBuilder(endpoint.resolve("/" + BUCKET + "/" + key)).GET().build(),
