@@ -1,0 +1,25 @@
+# key	partitions	expected
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11	1	0
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11	3	2
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11	6	5
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11	12	11
+5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	1	0
+5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	3	0
+5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	6	0
+5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	12	6
+9e8d7c6b-5a49-4382-b1a0-f9e8d7c6b5a4	1	0
+9e8d7c6b-5a49-4382-b1a0-f9e8d7c6b5a4	3	2
+9e8d7c6b-5a49-4382-b1a0-f9e8d7c6b5a4	6	2
+9e8d7c6b-5a49-4382-b1a0-f9e8d7c6b5a4	12	8
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11:5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	1	0
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11:5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	3	0
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11:5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	6	0
+0b6f3b7e-4a51-4c1e-9d38-2f1f6f3a9c11:5f2c1d9a-8e7b-4b6a-a0c3-1d2e3f4a5b6c	12	0
+a	1	0
+a	3	1
+a	6	4
+a	12	4
+vidéo-ñ-日本	1	0
+vidéo-ñ-日本	3	1
+vidéo-ñ-日本	6	1
+vidéo-ñ-日本	12	7

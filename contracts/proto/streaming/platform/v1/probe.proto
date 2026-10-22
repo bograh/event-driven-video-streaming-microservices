@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package streaming.platform.v1;
+
+option go_package = "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/platform/v1;platformv1";
+option java_multiple_files = true;
+option java_package = "com.bograh.streaming.contracts.platform.v1";
+
+// Probe is a smoke-test message used to verify Kafka, the contract builds and
+// tooling (Kafbat UI decoding) end to end. It carries no business meaning.
+message Probe {
+  string probe_id = 1;
+  string note = 2;
+}

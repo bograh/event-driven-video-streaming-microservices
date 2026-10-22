@@ -1,0 +1,28 @@
+name: seaweedfs-spike
+on:
+  push:
+    branches: [main]
+    paths: ["spikes/seaweedfs/**", "deploy/compose/seaweedfs/**", ".github/workflows/seaweedfs-spike.yml", ".github/actions/**"]
+  pull_request:
+    paths: ["spikes/seaweedfs/**", "deploy/compose/seaweedfs/**", ".github/workflows/seaweedfs-spike.yml", ".github/actions/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-java25
+      - run: ./mvnw -B verify
+        working-directory: spikes/seaweedfs/java
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-go126
+        with:
+          cache-dependency-path: spikes/seaweedfs/go/go.sum
+      - run: go test -v ./...
+        working-directory: spikes/seaweedfs/go

@@ -1,0 +1,10 @@
+kafka:
+  clusters:
+    - name: local
+      bootstrapServers: kafka:9092
+      serde:
+        - name: ProtobufFile
+          properties:
+            protobufFilesDir: /protos
+            protobufMessageNameByTopic:
+              "smoke.probe.v1": streaming.platform.v1.Probe

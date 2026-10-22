@@ -1,0 +1,6 @@
+version: v2
+plugins:
+  - local: protoc-gen-go
+    out: ../go
+    opt:
+      - module=github.com/bograh/event-driven-video-streaming-microservices/contracts/go

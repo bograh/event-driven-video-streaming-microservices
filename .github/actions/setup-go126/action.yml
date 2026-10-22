@@ -1,0 +1,14 @@
+name: Set up Go 1.26
+description: Go 1.26 with module cache
+inputs:
+  cache-dependency-path:
+    description: go.sum path(s) for the cache key
+    required: false
+    default: "**/go.sum"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with:
+        go-version: "1.26"
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}

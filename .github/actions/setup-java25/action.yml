@@ -1,0 +1,10 @@
+name: Set up Java 25
+description: Temurin 25 with Maven cache
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: "25"
+        cache: maven
