@@ -75,3 +75,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0068](0068-opentelemetry-with-grafana-lgtm.md) | Observability: OpenTelemetry everywhere, Grafana LGTM stack locally | accepted |
 | [0069](0069-kafbat-ui-for-local-kafka.md) | Kafbat UI for browsing Kafka locally | accepted |
 | [0070](0070-test-pyramid-with-real-infrastructure.md) | Testing: a pyramid with real infrastructure via Testcontainers, plus explicit failure-scenario tests | accepted |
+| [0071](0071-github-actions-path-filtered-ci.md) | CI on GitHub Actions with path-filtered workflows per service | accepted |
