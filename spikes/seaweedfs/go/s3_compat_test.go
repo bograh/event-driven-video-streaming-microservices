@@ -42,7 +42,7 @@ func TestMain(m *testing.M) {
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image: "chrislusf/seaweedfs:4.48",
 			Cmd: []string{"server", "-dir=/data", "-s3", "-s3.port=8333",
-				"-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=1024"},
+				"-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=128", "-volume.max=100"},
 			ExposedPorts: []string{"8333/tcp"},
 			Files: []testcontainers.ContainerFile{{
 				HostFilePath: cfgPath, ContainerFilePath: "/etc/seaweedfs/s3.json", FileMode: 0o644,

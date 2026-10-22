@@ -59,7 +59,9 @@ services:
 
   seaweedfs:
     image: chrislusf/seaweedfs:4.48
-    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=1024"]
+    # Each bucket is its own collection with its own volumes. Small volumes and an explicit
+    # slot count keep room for every bucket even on hosts with little free disk (e.g. CI runners).
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=128", "-volume.max=100"]
     ports:
       - "127.0.0.1:8333:8333"
     volumes:

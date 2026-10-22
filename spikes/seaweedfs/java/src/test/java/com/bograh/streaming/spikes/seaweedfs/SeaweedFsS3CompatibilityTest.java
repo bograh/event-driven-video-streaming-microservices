@@ -55,7 +55,7 @@ class SeaweedFsS3CompatibilityTest {
               MountableFile.forHostPath(Path.of("../../../deploy/compose/seaweedfs/s3.json")),
               "/etc/seaweedfs/s3.json")
           .withCommand("server", "-dir=/data", "-s3", "-s3.port=8333",
-              "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=1024")
+              "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=128", "-volume.max=100")
           .withExposedPorts(8333)
           .waitingFor(Wait.forHttp("/").forPort(8333)
               .forStatusCodeMatching(code -> code == 200 || code == 403)
