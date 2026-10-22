@@ -5,8 +5,11 @@ import com.bograh.streaming.messaging.tracing.TraceContextCodec;
 import com.google.protobuf.Message;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
@@ -18,11 +21,13 @@ public class Outbox {
   private final OutboxRepository repository;
   private final TraceContextCodec traceContext;
   private final Clock clock;
+  private final OutboxDispatcher dispatcher;
 
-  public Outbox(OutboxRepository repository, TraceContextCodec traceContext, Clock clock) {
+  public Outbox(OutboxRepository repository, TraceContextCodec traceContext, Clock clock, OutboxDispatcher dispatcher) {
     this.repository = repository;
     this.traceContext = traceContext;
     this.clock = clock;
+    this.dispatcher = dispatcher;
   }
 
   public UUID append(String topic, String key, Message payload) {
@@ -35,9 +40,34 @@ public class Outbox {
     }
     UUID eventId = UUID.randomUUID();
     Map<String, String> trace = traceContext.captureCurrent();
-    repository.insert(eventId, topic, key, payload.getDescriptorForType().getFullName(),
+    long id = repository.insert(eventId, topic, key, payload.getDescriptorForType().getFullName(),
         payload.toByteArray(), occurredAt,
         trace.get(EventHeaders.TRACEPARENT), trace.get(EventHeaders.TRACESTATE));
+    pendingIdsForCurrentTransaction().add(id);
     return eventId;
+  }
+
+  private static final Object PENDING_KEY = new Object();
+
+  @SuppressWarnings("unchecked")
+  private List<Long> pendingIdsForCurrentTransaction() {
+    List<Long> pending = (List<Long>) TransactionSynchronizationManager.getResource(PENDING_KEY);
+    if (pending == null) {
+      List<Long> ids = new ArrayList<>();
+      TransactionSynchronizationManager.bindResource(PENDING_KEY, ids);
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          dispatcher.dispatch(List.copyOf(ids));
+        }
+
+        @Override
+        public void afterCompletion(int status) {
+          TransactionSynchronizationManager.unbindResourceIfPossible(PENDING_KEY);
+        }
+      });
+      pending = ids;
+    }
+    return pending;
   }
 }

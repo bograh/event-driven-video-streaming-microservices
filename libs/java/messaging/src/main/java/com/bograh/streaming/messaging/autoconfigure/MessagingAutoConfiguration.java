@@ -3,6 +3,7 @@ package com.bograh.streaming.messaging.autoconfigure;
 import com.bograh.streaming.messaging.MessagingProperties;
 import com.bograh.streaming.messaging.schema.MessagingSchemaMigrator;
 import com.bograh.streaming.messaging.outbox.Outbox;
+import com.bograh.streaming.messaging.outbox.OutboxDispatcher;
 import com.bograh.streaming.messaging.outbox.OutboxRepository;
 import com.bograh.streaming.messaging.tracing.TraceContextCodec;
 import java.time.Clock;
@@ -53,8 +54,14 @@ public class MessagingAutoConfiguration {
   }
 
   @Bean
-  public Outbox outbox(OutboxRepository outboxRepository, TraceContextCodec traceContextCodec) {
-    return new Outbox(outboxRepository, traceContextCodec, Clock.systemUTC());
+  public OutboxDispatcher outboxDispatcher(OutboxRelay outboxRelay, MessagingProperties props) {
+    return new OutboxDispatcher(outboxRelay, props.outbox().publisherThreads(), props.outbox().publisherQueueCapacity());
+  }
+
+  @Bean
+  public Outbox outbox(OutboxRepository outboxRepository, TraceContextCodec traceContextCodec,
+      OutboxDispatcher outboxDispatcher) {
+    return new Outbox(outboxRepository, traceContextCodec, Clock.systemUTC(), outboxDispatcher);
   }
 
   @Bean
