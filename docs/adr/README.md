@@ -16,7 +16,7 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0009](0009-apache-kafka-official-image-kraft.md) | Run upstream Apache Kafka (official image, KRaft mode) locally | accepted |
 | [0010](0010-protobuf-for-event-payloads.md) | Protocol Buffers for event payloads | accepted |
 | [0011](0011-protobuf-contracts-checked-in-ci-no-registry.md) | Enforce Protobuf contracts in CI with Buf; no runtime schema registry | accepted |
-| [0012](0012-monorepo-structured-for-later-split.md) | Monorepo, structured so it can be split later | accepted |
+| [0012](0012-monorepo-structured-for-later-split.md) | Monorepo, structured so it can be split later | accepted; shared-code rule superseded by [0073](0073-shared-plumbing-library-per-language.md) |
 | [0013](0013-service-boundaries-by-business-capability.md) | Service boundaries grouped by business area | accepted |
 | [0014](0014-language-per-service-by-strength.md) | Language per service, chosen by each language's strengths | accepted |
 | [0015](0015-identity-as-oauth2-oidc-provider.md) | Identity service is an OAuth2/OIDC provider built with Spring Authorization Server | accepted |
@@ -77,3 +77,8 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0070](0070-test-pyramid-with-real-infrastructure.md) | Testing: a pyramid with real infrastructure via Testcontainers, plus explicit failure-scenario tests | accepted |
 | [0071](0071-github-actions-path-filtered-ci.md) | CI on GitHub Actions with path-filtered workflows per service | accepted |
 | [0072](0072-phase-order-video-pipeline-first.md) | Phase order: foundations, then the video pipeline with stubbed identity, then Identity | accepted |
+| [0073](0073-shared-plumbing-library-per-language.md) | One internal plumbing library per language, shared by that language's services | accepted |
+| [0074](0074-video-viewed-keyed-by-video-id.md) | Exception: `engagement.video-viewed.v1` is keyed by video ID | accepted |
+| [0075](0075-catalogue-and-counts-publicly-readable.md) | The video catalogue and counts are publicly readable | accepted |
+| [0076](0076-kafka-record-headers.md) | Kafka record headers carry event metadata; the value is the bare Protobuf message | accepted |
+| [0077](0077-storage-layout.md) | Storage layout: an `uploads` bucket and a `media` bucket with per-deployable sub-prefixes | accepted |

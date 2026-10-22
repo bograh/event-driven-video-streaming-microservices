@@ -2,7 +2,7 @@
 
 * **Date:** 2026-10-22
 * **Decision-maker:** Bernard Ograh
-* **Status:** draft for review
+* **Status:** approved
 * **Source of truth:** the ADRs in [`docs/adr/`](../../adr/README.md). This spec assembles them into one design. Where they disagree, the ADR wins and this spec is corrected. ADR numbers are cited as `[ADR-NNNN]`.
 
 ---
@@ -125,7 +125,7 @@ Identity stores roles with the user; `admin` is the only extra role. Roles are i
 
 ### 4.3 Public vs authenticated
 
-* **Public (no login):** watching a READY video (`/media/**`, the playback endpoint) and reporting a view [ADR-0048, ADR-0052]. Reading the catalogue and counts publicly follows from ADR-0048 but isn't stated in an ADR (see §13.1).
+* **Public (no login):** watching a READY video (`/media/**`, the playback endpoint) and reporting a view [ADR-0048, ADR-0052]. Reading the catalogue (READY videos), comments and counts is also public [ADR-0075].
 * **Authenticated:** upload, edit, delete, like, comment, inbox, SSE.
 * **Admin:** `/admin/**` (Operations).
 
@@ -156,7 +156,7 @@ Header and claim names; CSRF mechanism details; OAuth2 clients and grants (e.g. 
 | Replay | `<topic>.<consumer-group>.redrive`, always consumed with the main handler [ADR-0056] |
 | State topics | `<service>.<entity>-state.v1`, compacted, keyed by entity ID, null tombstone on delete [ADR-0065] |
 
-**Proposed record headers** (to confirm in phase 0; ADR-0011 left the message-type convention open): `event-id`, `event-type` (Protobuf full name), `occurred-at`, `producer`, and W3C `traceparent`/`tracestate` [ADR-0068]. The payload is the bare Protobuf message; with one type per topic, the topic already identifies the type, and the header makes records self-describing for tools.
+**Record headers** [ADR-0076]: `event-id`, `event-type` (Protobuf full name), `occurred-at`, `producer`, and W3C `traceparent`/`tracestate` [ADR-0068]. The payload is the bare Protobuf message; with one type per topic, the topic already identifies the type, and the header makes records self-describing for tools.
 
 ### 5.2 Topic catalogue
 
@@ -185,7 +185,7 @@ Header and claim names; CSRF mechanism details; OAuth2 clients and grants (e.g. 
 
 Sources: [ADR-0060, ADR-0061, ADR-0062, ADR-0064, ADR-0065, ADR-0067]. Each consumer group also has `.dlt` and `.redrive` topics per topic it consumes. Exact subscriptions are confirmed in each service's phase.
 
-**Note on `video-viewed` keying:** ADR-0052 keys it by video ID. The view's own entity would be the playback session, so this is technically an exception to ADR-0033's default. It is intended (Analytics aggregates per video) but has no exception ADR yet; see §13.
+**Note on `video-viewed` keying:** keyed by video ID as a recorded exception to ADR-0033, so Analytics aggregates each video on one partition [ADR-0074].
 
 ### 5.3 Copies vs reactions [ADR-0065]
 
@@ -376,7 +376,7 @@ A new or rebuilt copy-keeping consumer reads `video.video-state.v1` / `identity.
 
 ## 7. Storage layout
 
-**Proposed** (ADR-0043/0047/0051 require deterministic keys and per-deployable sub-prefixes; exact layout confirmed in phase 1):
+[ADR-0077]:
 
 | Bucket | Key | Writer / deleter |
 |---|---|---|
@@ -433,6 +433,9 @@ The gateway maps `/media/{videoId}/**` to `media/{videoId}/**`, so thumbnails ar
 ├─ notification/             # Go
 ├─ analytics/                # Go
 ├─ operations/               # Go: replay API + cmd/replay CLI
+├─ libs/
+│  ├─ java/messaging/       # Maven project → plumbing jar
+│  └─ go/messaging/         # Go module
 ├─ deploy/compose/           # Docker Compose stack + config (Kafbat, LGTM, …)
 ├─ docs/adr/                 # ADRs
 ├─ docs/superpowers/specs/   # specs
@@ -441,7 +444,7 @@ The gateway maps `/media/{videoId}/**` to `media/{videoId}/**`, so thumbnails ar
 
 * Each service is a top-level directory with its own build, Dockerfile and config; no root build; services never import each other's code [ADR-0012].
 * Docker builds are multi-stage and build the contracts first [ADR-0041].
-* **Shared Kafka/outbox code:** each language needs outbox, consumer, classification and DLT plumbing. ADR-0012 forbids sharing code between services except contracts, so each service holds its own copy; see §13.
+* **Shared plumbing:** one internal library per language (`libs/java/messaging`, `libs/go/messaging`) holds the outbox, consumer, version-guard/idempotency helpers, classification, DLT/redrive, headers and tracing. Technical plumbing only, built before dependent services; CI tests all dependents when `libs/` changes [ADR-0073].
 * CI: GitHub Actions, one path-filtered workflow per service, a contracts workflow (lint, breaking, then dependent services), and end-to-end on `main`/nightly [ADR-0071].
 
 ---
@@ -450,7 +453,7 @@ The gateway maps `/media/{videoId}/**` to `media/{videoId}/**`, so thumbnails ar
 
 | Phase | Delivers |
 |---|---|
-| **0. Foundations** | Compose stack; contracts + `buf`; CI skeleton; outbox and consumer plumbing (Java and Go); SeaweedFS compatibility spike (pre-signed PUT from Java/Go SDKs, multipart, GET) [ADR-0008]; murmur2 test |
+| **0. Foundations** | Compose stack; contracts + `buf`; CI skeleton; plumbing libraries `libs/java/messaging` and `libs/go/messaging` [ADR-0073]; SeaweedFS compatibility spike (pre-signed PUT from Java/Go SDKs, multipart, GET) [ADR-0008]; murmur2 test |
 | **1. Video pipeline** | Video, transcoder, thumbnailer; upload → READY/FAILED; watchdog; deletion and cleanup; `/media`; HLS test player; stub identity at the gateway |
 | **2. Identity and auth** | Identity, both auth paths, roles, user events and state topics; stub removed |
 | **3. Notification** | Email, inbox, SSE, broadcast fan-out |
@@ -465,13 +468,13 @@ Each phase starts with its own short round of questions and ADRs, then its own s
 
 ## 13. Items to confirm, and deferred decisions
 
-### 13.1 Raised by this spec (to confirm)
+### 13.1 Raised by this spec (resolved)
 
-1. **Record headers** (§5.1): `event-id`, `event-type`, `occurred-at`, `producer`, trace context — phase 0.
-2. **`video-viewed` keyed by video ID** (§5.2): an intended exception to ADR-0033 that should get its own short ADR.
-3. **Shared plumbing code** (§11): ADR-0012 allows no shared code except contracts. Options: duplicate per service, or allow internal shared libraries (one Java, one Go), which would amend ADR-0012 — phase 0.
-4. **Storage layout** (§7) — phase 1.
-5. **Read APIs for counts and catalogue:** these are publicly readable (follows from ADR-0048). Clients read Video, Engagement and Analytics directly through the gateway (gateway → service calls are allowed by ADR-0026). Composition, if any, is decided with the SPA — phases 4 and 6.
+1. Record headers → [ADR-0076].
+2. `video-viewed` keyed by video ID, an exception to ADR-0033 → [ADR-0074].
+3. Shared plumbing → one internal library per language under `libs/` [ADR-0073], superseding ADR-0012's contracts-only rule.
+4. Storage layout → [ADR-0077].
+5. Catalogue and counts publicly readable → [ADR-0075]; read composition decided with the SPA (phase 6).
 
 ### 13.2 Deferred by ADRs
 
@@ -490,4 +493,4 @@ Each phase starts with its own short round of questions and ADRs, then its own s
 
 ## 14. ADR index
 
-See [`docs/adr/README.md`](../../adr/README.md). ADRs 0000–0072, with 0004 and 0019 superseded, and the DLT naming of 0036 and 0054 superseded by 0055.
+See [`docs/adr/README.md`](../../adr/README.md). ADRs 0000–0077: 0004 and 0019 superseded; the DLT naming of 0036 and 0054 superseded by 0055; ADR-0012's shared-code rule superseded by 0073.

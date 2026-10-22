@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (shared-code rule superseded by ADR-0073)
 date: 2026-10-12
 decision-makers: Bernard Ograh
 ---
