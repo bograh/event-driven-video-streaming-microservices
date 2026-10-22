@@ -40,7 +40,7 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0033](0033-entity-id-as-default-partition-key.md) | Entity ID is the default Kafka partition key | accepted |
 | [0034](0034-transactional-outbox-publish-after-commit.md) | Transactional outbox: publish right after commit, with a sweeper as backstop | accepted |
 | [0035](0035-idempotency-strategy-per-effect-type.md) | Consumer idempotency: a strategy per type of effect, with a unique ID on every event | accepted |
-| [0036](0036-classify-errors-then-retry-dlt-or-pause.md) | Consumers classify failures: permanent → DLT, transient → blocking retry, outage → pause | accepted |
+| [0036](0036-classify-errors-then-retry-dlt-or-pause.md) | Consumers classify failures: permanent → DLT, transient → blocking retry, outage → pause | accepted; DLT naming superseded by [0055](0055-dead-letter-topic-per-consumer-group.md) |
 | [0037](0037-franz-go-kafka-client.md) | franz-go as the Go Kafka client | accepted |
 | [0038](0038-resilience4j-and-failsafe-go.md) | Resilience4j (used directly) in the Spring services and failsafe-go in the Go services | accepted |
 | [0039](0039-java-25-spring-boot-4-1-go-1-26.md) | Java 25, Spring Boot 4.1.x and Go 1.26 | accepted |
@@ -59,3 +59,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0052](0052-player-reports-views-to-engagement.md) | The player reports a view to Engagement after a playback threshold; Engagement emits `VideoViewed` | accepted |
 | [0053](0053-views-via-outbox-with-session-constraint.md) | `VideoViewed` is published through the outbox, with a unique playback-session constraint in Engagement | accepted |
 | [0054](0054-topic-naming-convention.md) | Topic naming: `<owning-service>.<event>.v<major>` | accepted |
+| [0055](0055-dead-letter-topic-per-consumer-group.md) | One dead-letter topic per consumer group: `<topic>.<consumer-group>.dlt` | accepted |
