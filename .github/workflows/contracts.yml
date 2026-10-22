@@ -1,0 +1,42 @@
+name: contracts
+on:
+  push:
+    branches: [main]
+    paths: ["contracts/**", ".github/workflows/contracts.yml", ".github/actions/**"]
+  pull_request:
+    paths: ["contracts/**", ".github/workflows/contracts.yml", ".github/actions/**"]
+
+jobs:
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-go126
+        with:
+          cache-dependency-path: contracts/go/go.sum
+      - name: Install buf and protoc-gen-go
+        run: |
+          go install github.com/bufbuild/buf/cmd/buf@v1.75.0
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+      - name: Lint, breaking, generate, stale check
+        run: contracts/check.sh
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-go126
+        with:
+          cache-dependency-path: contracts/go/go.sum
+      - run: go vet ./... && go test ./...
+        working-directory: contracts/go
+
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-java25
+      - run: ./mvnw -B verify
+        working-directory: contracts/java

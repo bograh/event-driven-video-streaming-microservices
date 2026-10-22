@@ -1,0 +1,25 @@
+name: partitioning
+on:
+  push:
+    branches: [main]
+    paths: ["tests/partitioning/**", ".github/workflows/partitioning.yml"]
+  pull_request:
+    paths: ["tests/partitioning/**", ".github/workflows/partitioning.yml"]
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-go126
+        with:
+          cache-dependency-path: tests/partitioning/go/go.sum
+      - run: go test ./...
+        working-directory: tests/partitioning/go
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-java25
+      - run: ./mvnw -B verify
+        working-directory: tests/partitioning/java
