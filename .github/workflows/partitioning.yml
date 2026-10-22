@@ -2,9 +2,12 @@ name: partitioning
 on:
   push:
     branches: [main]
-    paths: ["tests/partitioning/**", ".github/workflows/partitioning.yml"]
+    paths: ["tests/partitioning/**", ".github/workflows/partitioning.yml", ".github/actions/**"]
   pull_request:
-    paths: ["tests/partitioning/**", ".github/workflows/partitioning.yml"]
+    paths: ["tests/partitioning/**", ".github/workflows/partitioning.yml", ".github/actions/**"]
+
+permissions:
+  contents: read
 
 jobs:
   go:

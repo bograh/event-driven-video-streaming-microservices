@@ -6,6 +6,9 @@ on:
   pull_request:
     paths: ["contracts/**", ".github/workflows/contracts.yml", ".github/actions/**"]
 
+permissions:
+  contents: read
+
 jobs:
   proto:
     runs-on: ubuntu-latest

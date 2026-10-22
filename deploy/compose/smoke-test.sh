@@ -17,9 +17,12 @@ check_postgres() {
       || fail "postgres: user $db cannot connect to database $db: $out"
     [[ "$out" == "1" ]] || fail "postgres: unexpected output for $db: $out"
   done
-  if "${DC[@]}" exec -T -e PGPASSWORD=video postgres psql -h localhost -U video -d identity -tAc 'select 1' >/dev/null 2>&1; then
+  local neg
+  if neg=$("${DC[@]}" exec -T -e PGPASSWORD=video postgres psql -h localhost -U video -d identity -tAc 'select 1' 2>&1); then
     fail "postgres: user video must not be able to connect to database identity"
   fi
+  grep -i 'permission denied' >/dev/null <<<"$neg" \
+    || fail "postgres: isolation check failed for a reason other than permission denied: $neg"
   pass postgres
 }
 

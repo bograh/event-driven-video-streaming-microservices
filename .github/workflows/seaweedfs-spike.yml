@@ -2,9 +2,12 @@ name: seaweedfs-spike
 on:
   push:
     branches: [main]
-    paths: ["spikes/seaweedfs/**", "deploy/compose/seaweedfs/**", ".github/workflows/seaweedfs-spike.yml"]
+    paths: ["spikes/seaweedfs/**", "deploy/compose/seaweedfs/**", ".github/workflows/seaweedfs-spike.yml", ".github/actions/**"]
   pull_request:
-    paths: ["spikes/seaweedfs/**", "deploy/compose/seaweedfs/**", ".github/workflows/seaweedfs-spike.yml"]
+    paths: ["spikes/seaweedfs/**", "deploy/compose/seaweedfs/**", ".github/workflows/seaweedfs-spike.yml", ".github/actions/**"]
+
+permissions:
+  contents: read
 
 jobs:
   java:

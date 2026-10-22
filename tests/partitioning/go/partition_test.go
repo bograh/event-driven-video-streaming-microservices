@@ -28,13 +28,25 @@ func TestStickyKeyPartitionerMatchesGolden(t *testing.T) {
 			continue
 		}
 		parts := strings.Split(line, "\t")
-		n, _ := strconv.Atoi(parts[1])
-		want, _ := strconv.Atoi(parts[2])
+		if len(parts) != 3 {
+			t.Fatalf("malformed golden row (want 3 tab-separated fields): %q", line)
+		}
+		n, err := strconv.Atoi(parts[1])
+		if err != nil {
+			t.Fatalf("bad partition count in row %q: %v", line, err)
+		}
+		want, err := strconv.Atoi(parts[2])
+		if err != nil {
+			t.Fatalf("bad expected partition in row %q: %v", line, err)
+		}
 		got := p.Partition(&kgo.Record{Key: []byte(parts[0])}, n)
 		if got != want {
 			t.Errorf("key %q partitions %d: got %d want %d", parts[0], n, got, want)
 		}
 		rows++
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatal(err)
 	}
 	if rows != 24 {
 		t.Fatalf("expected 24 golden rows, read %d", rows)
