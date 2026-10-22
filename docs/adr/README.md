@@ -63,3 +63,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0056](0056-dlt-replay-via-redrive-topics.md) | DLT replay copies records to a per-group redrive topic, driven by a generic CLI and an admin API endpoint | accepted |
 | [0057](0057-operations-service-hosts-replay-api.md) | A new Go Operations service hosts the replay API | accepted |
 | [0058](0058-admin-role-managed-by-identity.md) | Admin access is authorised by an `admin` role managed by Identity | accepted |
+| [0059](0059-admin-dashboard-in-main-spa-later.md) | The admin dashboard is an admin section of the main SPA, built later | accepted |
