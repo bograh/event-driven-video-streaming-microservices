@@ -57,5 +57,48 @@ services:
     entrypoint: ["/bin/sh", "/provision/create-topics.sh"]
     restart: "no"
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.48
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=1024"]
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs-data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      # Any HTTP response (403 for an unsigned request) means the S3 gateway is up.
+      # 127.0.0.1, not localhost: busybox wget tries ::1 first and the gateway only listens on IPv4.
+      test: ["CMD-SHELL", "wget -q -S -O /dev/null http://127.0.0.1:8333/ 2>&1 | grep -q 'HTTP/'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  seaweedfs-init:
+    image: amazon/aws-cli:2.38.4
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: devaccesskey
+      AWS_SECRET_ACCESS_KEY: devsecretkey
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 1 30); do
+          aws --endpoint-url http://seaweedfs:8333 s3api list-buckets >/dev/null 2>&1 && break
+          sleep 2
+        done
+        for b in uploads media; do
+          aws --endpoint-url http://seaweedfs:8333 s3api head-bucket --bucket "$$b" 2>/dev/null \
+            || aws --endpoint-url http://seaweedfs:8333 s3 mb "s3://$$b"
+        done
+        echo "buckets provisioned"
+    restart: "no"
+
 volumes:
   postgres-data:
+  seaweedfs-data:

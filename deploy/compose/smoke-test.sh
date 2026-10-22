@@ -38,5 +38,18 @@ check_kafka() {
   pass kafka
 }
 
-if [[ $# -eq 0 ]]; then set -- postgres kafka; fi
+AWS=("${DC[@]}" run --rm -T --no-deps --entrypoint aws seaweedfs-init --endpoint-url http://seaweedfs:8333)
+check_seaweedfs() {
+  local buckets
+  buckets=$("${AWS[@]}" s3api list-buckets --query 'Buckets[].Name' --output text 2>&1) || fail "seaweedfs: list-buckets failed: $buckets"
+  for b in uploads media; do grep -qw "$b" <<<"$buckets" || fail "seaweedfs: bucket $b missing (have: $buckets)"; done
+  local key="smoke/$(date +%s%N)"
+  "${DC[@]}" run --rm -T --no-deps --entrypoint sh seaweedfs-init -c \
+    "echo hello > /tmp/f && aws --endpoint-url http://seaweedfs:8333 s3 cp /tmp/f s3://media/$key >/dev/null && aws --endpoint-url http://seaweedfs:8333 s3 cp s3://media/$key - " \
+    | grep -x hello >/dev/null || fail "seaweedfs: put/get round trip failed"
+  "${AWS[@]}" s3 rm "s3://media/$key" >/dev/null
+  pass seaweedfs
+}
+
+if [[ $# -eq 0 ]]; then set -- postgres kafka seaweedfs; fi
 for component in "$@"; do "check_${component}"; done
