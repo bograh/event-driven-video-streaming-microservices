@@ -49,3 +49,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0042](0042-choreography-with-video-owning-lifecycle.md) | Choreographed video pipeline, with Video as the sole owner of video lifecycle state | accepted |
 | [0043](0043-pause-partition-during-transcoding.md) | Media Processing pauses the partition while a transcoding job runs | accepted |
 | [0044](0044-failed-and-stuck-transcodes.md) | Failed and stuck transcodes: Media Processing protects itself, Video runs a watchdog, and late successes are accepted | accepted |
+| [0045](0045-hls-with-cmaf-segments.md) | Media Processing outputs HLS with fMP4 (CMAF) segments | accepted |
