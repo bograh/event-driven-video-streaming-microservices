@@ -70,3 +70,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0063](0063-notification-routing-and-inbox.md) | Notification routing per event, with a stored in-app inbox | accepted |
 | [0064](0064-identity-publishes-user-events.md) | Identity publishes user lifecycle events with full user state | accepted |
 | [0065](0065-compacted-state-topics-for-bootstrap.md) | Compacted state topics per entity let new or rebuilt consumers bootstrap | accepted |
+| [0066](0066-user-deletion-full-cascade.md) | User deletion cascades fully through events | accepted |
