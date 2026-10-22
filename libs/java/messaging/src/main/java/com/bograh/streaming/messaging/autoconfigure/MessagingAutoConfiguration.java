@@ -2,6 +2,8 @@ package com.bograh.streaming.messaging.autoconfigure;
 
 import com.bograh.streaming.messaging.MessagingProperties;
 import com.bograh.streaming.messaging.schema.MessagingSchemaMigrator;
+import com.bograh.streaming.messaging.inbox.Inbox;
+import com.bograh.streaming.messaging.inbox.InboxPurger;
 import com.bograh.streaming.messaging.outbox.Outbox;
 import com.bograh.streaming.messaging.outbox.OutboxDispatcher;
 import com.bograh.streaming.messaging.outbox.OutboxPurger;
@@ -113,5 +115,16 @@ public class MessagingAutoConfiguration {
   @Bean
   public OutboxPurger outboxPurger(OutboxRepository outboxRepository, MessagingProperties props) {
     return new OutboxPurger(outboxRepository, props.outbox(), Clock.systemUTC());
+  }
+
+  @Bean
+  @DependsOn("messagingSchemaMigrator")
+  public Inbox inbox(DataSource dataSource) {
+    return new Inbox(JdbcClient.create(dataSource));
+  }
+
+  @Bean
+  public InboxPurger inboxPurger(Inbox inbox, MessagingProperties props) {
+    return new InboxPurger(inbox, props.inbox(), Clock.systemUTC());
   }
 }
