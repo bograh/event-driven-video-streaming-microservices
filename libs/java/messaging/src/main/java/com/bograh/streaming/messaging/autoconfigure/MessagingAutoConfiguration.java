@@ -6,6 +6,21 @@ import com.bograh.streaming.messaging.outbox.Outbox;
 import com.bograh.streaming.messaging.outbox.OutboxRepository;
 import com.bograh.streaming.messaging.tracing.TraceContextCodec;
 import java.time.Clock;
+import com.bograh.streaming.messaging.outbox.OutboxPublisher;
+import com.bograh.streaming.messaging.outbox.OutboxRelay;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
+import org.springframework.core.env.Environment;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -40,5 +55,44 @@ public class MessagingAutoConfiguration {
   @Bean
   public Outbox outbox(OutboxRepository outboxRepository, TraceContextCodec traceContextCodec) {
     return new Outbox(outboxRepository, traceContextCodec, Clock.systemUTC());
+  }
+
+  @Bean
+  public ProducerFactory<String, byte[]> messagingProducerFactory(KafkaProperties kafka, MessagingProperties props) {
+    Map<String, Object> config = new HashMap<>();
+    config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, String.join(",", kafka.getBootstrapServers()));
+    config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+    config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
+    // ADR-0083
+    config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
+    config.put(ProducerConfig.ACKS_CONFIG, "all");
+    config.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 5);
+    config.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, (int) props.producer().deliveryTimeout().toMillis());
+    config.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, (int) props.producer().requestTimeout().toMillis());
+    config.put(ProducerConfig.COMPRESSION_TYPE_CONFIG, "zstd");
+    return new DefaultKafkaProducerFactory<>(config);
+  }
+
+  @Bean
+  public KafkaTemplate<String, byte[]> messagingKafkaTemplate(ProducerFactory<String, byte[]> messagingProducerFactory) {
+    KafkaTemplate<String, byte[]> template = new KafkaTemplate<>(messagingProducerFactory);
+    template.setObservationEnabled(false); // keep the traceparent stored with the outbox row
+    return template;
+  }
+
+  @Bean
+  public OutboxPublisher outboxPublisher(KafkaTemplate<String, byte[]> messagingKafkaTemplate,
+      MessagingProperties props, Environment env) {
+    String producer = props.producerName() != null
+        ? props.producerName()
+        : env.getRequiredProperty("spring.application.name");
+    Duration ackTimeout = props.producer().deliveryTimeout().plusSeconds(5);
+    return new OutboxPublisher(messagingKafkaTemplate, producer, ackTimeout);
+  }
+
+  @Bean
+  public OutboxRelay outboxRelay(OutboxRepository outboxRepository, OutboxPublisher outboxPublisher,
+      PlatformTransactionManager transactionManager) {
+    return new OutboxRelay(outboxRepository, outboxPublisher, new TransactionTemplate(transactionManager), Clock.systemUTC());
   }
 }

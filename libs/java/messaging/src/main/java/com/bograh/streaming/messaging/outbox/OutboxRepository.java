@@ -26,4 +26,30 @@ public class OutboxRepository {
         .query(Long.class)
         .single();
   }
+
+  private static final org.springframework.jdbc.core.RowMapper<OutboxRow> ROW = (rs, n) -> new OutboxRow(
+      rs.getLong("id"), rs.getObject("event_id", java.util.UUID.class), rs.getString("topic"),
+      rs.getString("message_key"), rs.getString("event_type"), rs.getBytes("payload"),
+      rs.getTimestamp("occurred_at").toInstant(), rs.getString("traceparent"), rs.getString("tracestate"));
+
+  /** Locks the given rows if unsent and not locked by someone else (ADR-0081). */
+  public java.util.List<OutboxRow> lockUnsentByIds(java.util.Collection<Long> ids) {
+    if (ids.isEmpty()) return java.util.List.of();
+    return jdbc.sql("""
+            select * from outbox_events
+            where id in (:ids) and sent_at is null
+            order by id
+            for update skip locked""")
+        .param("ids", ids)
+        .query(ROW)
+        .list();
+  }
+
+  public void markSent(java.util.Collection<Long> ids, Instant at) {
+    if (ids.isEmpty()) return;
+    jdbc.sql("update outbox_events set sent_at = :at where id in (:ids)")
+        .param("at", Timestamp.from(at))
+        .param("ids", ids)
+        .update();
+  }
 }
