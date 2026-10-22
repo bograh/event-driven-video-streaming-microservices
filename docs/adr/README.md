@@ -89,3 +89,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0082](0082-respond-after-commit-publish-async.md) | HTTP responses return after the database commit; outbox rows are published asynchronously | accepted |
 | [0083](0083-idempotent-producer-acks-all.md) | Producers are idempotent with `acks=all`; no Kafka transactions | accepted |
 | [0084](0084-outbox-retention-purge.md) | Sent outbox rows are kept for a retention period, then purged | accepted |
+| [0085](0085-inbox-schema-and-retention.md) | Inbox keyed by consumer group and event ID, kept longer than DLT retention | accepted |
