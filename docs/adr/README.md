@@ -82,3 +82,5 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0075](0075-catalogue-and-counts-publicly-readable.md) | The video catalogue and counts are publicly readable | accepted |
 | [0076](0076-kafka-record-headers.md) | Kafka record headers carry event metadata; the value is the bare Protobuf message | accepted |
 | [0077](0077-storage-layout.md) | Storage layout: an `uploads` bucket and a `media` bucket with per-deployable sub-prefixes | accepted |
+| [0078](0078-topic-provisioning-and-local-kafka-defaults.md) | Topics are declared in a manifest and provisioned explicitly; local Kafka defaults | accepted |
+| [0079](0079-contract-code-generation.md) | Contract code generation: committed Go code via `buf generate`; Java generated at build time | accepted |
