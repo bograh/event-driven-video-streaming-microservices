@@ -23,5 +23,20 @@ check_postgres() {
   pass postgres
 }
 
-if [[ $# -eq 0 ]]; then set -- postgres; fi
+KAFKA_BIN=/opt/kafka/bin
+check_kafka() {
+  "${DC[@]}" exec -T kafka "$KAFKA_BIN/kafka-topics.sh" --bootstrap-server kafka:9092 --describe --topic smoke.raw.v1 \
+    | grep 'PartitionCount: 3' >/dev/null || fail "kafka: topic smoke.raw.v1 missing or not 3 partitions"
+  "${DC[@]}" exec -T kafka "$KAFKA_BIN/kafka-configs.sh" --bootstrap-server kafka:9092 --entity-type brokers --entity-name 1 --describe --all \
+    | grep 'auto.create.topics.enable=false' >/dev/null || fail "kafka: auto topic creation must be disabled"
+  local msg="smoke-$(date +%s%N)"
+  echo "k1:$msg" | "${DC[@]}" exec -T kafka "$KAFKA_BIN/kafka-console-producer.sh" --bootstrap-server kafka:9092 \
+    --topic smoke.raw.v1 --property parse.key=true --property key.separator=: >/dev/null
+  "${DC[@]}" exec -T kafka "$KAFKA_BIN/kafka-console-consumer.sh" --bootstrap-server kafka:9092 \
+    --topic smoke.raw.v1 --from-beginning --timeout-ms 15000 2>/dev/null | grep "$msg" >/dev/null \
+    || fail "kafka: produced message not consumed"
+  pass kafka
+}
+
+if [[ $# -eq 0 ]]; then set -- postgres kafka; fi
 for component in "$@"; do "check_${component}"; done

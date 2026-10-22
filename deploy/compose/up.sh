@@ -2,4 +2,6 @@
 # Starts the local stack and waits until long-running services are up.
 set -euo pipefail
 cd "$(dirname "$0")"
-docker compose -f compose.yaml up -d --wait --wait-timeout 240 postgres
+DC=(docker compose -f compose.yaml)
+"${DC[@]}" up -d --wait --wait-timeout 240 postgres kafka
+"${DC[@]}" run --rm kafka-init
