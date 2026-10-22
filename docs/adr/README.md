@@ -62,3 +62,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0055](0055-dead-letter-topic-per-consumer-group.md) | One dead-letter topic per consumer group: `<topic>.<consumer-group>.dlt` | accepted |
 | [0056](0056-dlt-replay-via-redrive-topics.md) | DLT replay copies records to a per-group redrive topic, driven by a generic CLI and an admin API endpoint | accepted |
 | [0057](0057-operations-service-hosts-replay-api.md) | A new Go Operations service hosts the replay API | accepted |
+| [0058](0058-admin-role-managed-by-identity.md) | Admin access is authorised by an `admin` role managed by Identity | accepted |
