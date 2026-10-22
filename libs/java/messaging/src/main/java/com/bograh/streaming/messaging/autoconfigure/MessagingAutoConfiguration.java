@@ -20,7 +20,10 @@ import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
+import com.bograh.streaming.messaging.consumer.MessagingErrorHandlers;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.core.env.Environment;
+import org.springframework.kafka.listener.CommonErrorHandler;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
@@ -126,5 +129,12 @@ public class MessagingAutoConfiguration {
   @Bean
   public InboxPurger inboxPurger(Inbox inbox, MessagingProperties props) {
     return new InboxPurger(inbox, props.inbox(), Clock.systemUTC());
+  }
+
+  @Bean
+  @ConditionalOnMissingBean(CommonErrorHandler.class)
+  public CommonErrorHandler messagingErrorHandler(KafkaTemplate<String, byte[]> messagingKafkaTemplate,
+      MessagingProperties props) {
+    return MessagingErrorHandlers.create(messagingKafkaTemplate, props.consumer());
   }
 }
