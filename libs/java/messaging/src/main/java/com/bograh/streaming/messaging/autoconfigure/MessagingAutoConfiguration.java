@@ -4,7 +4,9 @@ import com.bograh.streaming.messaging.MessagingProperties;
 import com.bograh.streaming.messaging.schema.MessagingSchemaMigrator;
 import com.bograh.streaming.messaging.outbox.Outbox;
 import com.bograh.streaming.messaging.outbox.OutboxDispatcher;
+import com.bograh.streaming.messaging.outbox.OutboxPurger;
 import com.bograh.streaming.messaging.outbox.OutboxRepository;
+import com.bograh.streaming.messaging.outbox.OutboxSweeper;
 import com.bograh.streaming.messaging.tracing.TraceContextCodec;
 import java.time.Clock;
 import com.bograh.streaming.messaging.outbox.OutboxPublisher;
@@ -101,5 +103,15 @@ public class MessagingAutoConfiguration {
   public OutboxRelay outboxRelay(OutboxRepository outboxRepository, OutboxPublisher outboxPublisher,
       PlatformTransactionManager transactionManager) {
     return new OutboxRelay(outboxRepository, outboxPublisher, new TransactionTemplate(transactionManager), Clock.systemUTC());
+  }
+
+  @Bean
+  public OutboxSweeper outboxSweeper(OutboxRelay outboxRelay, MessagingProperties props) {
+    return new OutboxSweeper(outboxRelay, props.outbox());
+  }
+
+  @Bean
+  public OutboxPurger outboxPurger(OutboxRepository outboxRepository, MessagingProperties props) {
+    return new OutboxPurger(outboxRepository, props.outbox(), Clock.systemUTC());
   }
 }

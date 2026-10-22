@@ -32,4 +32,11 @@ public class OutboxRelay {
     repository.markSent(acknowledged, clock.instant());
     return acknowledged.size();
   }
+
+  /** One sweep: publish up to {@code batchSize} unsent rows older than the grace period. */
+  public int sweep(java.time.Duration gracePeriod, int batchSize) {
+    Integer sent = tx.execute(status ->
+        publishAndMark(repository.lockSweepBatch(clock.instant().minus(gracePeriod), batchSize)));
+    return sent == null ? 0 : sent;
+  }
 }

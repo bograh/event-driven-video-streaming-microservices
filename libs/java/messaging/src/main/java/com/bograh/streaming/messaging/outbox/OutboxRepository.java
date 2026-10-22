@@ -52,4 +52,30 @@ public class OutboxRepository {
         .param("ids", ids)
         .update();
   }
+
+  /** The oldest unsent rows created before the cutoff, skipping rows locked elsewhere (ADR-0081). */
+  public java.util.List<OutboxRow> lockSweepBatch(Instant createdBefore, int limit) {
+    return jdbc.sql("""
+            select * from outbox_events
+            where sent_at is null and created_at < :cutoff
+            order by created_at
+            limit :limit
+            for update skip locked""")
+        .param("cutoff", Timestamp.from(createdBefore))
+        .param("limit", limit)
+        .query(ROW)
+        .list();
+  }
+
+  /** Deletes up to {@code limit} sent rows older than the cutoff; unsent rows are never purged (ADR-0084). */
+  public int purgeSentBefore(Instant cutoff, int limit) {
+    return jdbc.sql("""
+            delete from outbox_events
+            where id in (select id from outbox_events
+                         where sent_at is not null and sent_at < :cutoff
+                         limit :limit)""")
+        .param("cutoff", Timestamp.from(cutoff))
+        .param("limit", limit)
+        .update();
+  }
 }
