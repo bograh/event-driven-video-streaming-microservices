@@ -92,3 +92,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0085](0085-inbox-schema-and-retention.md) | Inbox keyed by consumer group and event ID, kept longer than DLT retention | accepted |
 | [0086](0086-messaging-default-timings.md) | Default timing values for messaging plumbing | accepted |
 | [0087](0087-flyway-for-spring-migrations.md) | Flyway manages schema migrations in the Spring services; the messaging library migrates its own tables separately | accepted |
+| [0088](0088-messaging-library-hardening.md) | Messaging library hardening: bounded producer blocking, Boot producer settings, migration order, purge start | accepted |
