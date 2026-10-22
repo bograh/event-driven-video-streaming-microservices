@@ -51,5 +51,29 @@ check_seaweedfs() {
   pass seaweedfs
 }
 
-if [[ $# -eq 0 ]]; then set -- postgres kafka seaweedfs; fi
+check_redis() {
+  [[ "$("${DC[@]}" exec -T redis redis-cli ping)" == "PONG" ]] || fail "redis: no PONG"
+  pass redis
+}
+
+check_mailpit() {
+  local subject="smoke-$(date +%s%N)"
+  printf 'From: smoke@local.test\r\nTo: user@local.test\r\nSubject: %s\r\n\r\nhello\r\n' "$subject" > /tmp/smoke-mail.txt
+  retry 15 2 curl -s --url smtp://127.0.0.1:2525 --mail-from smoke@local.test --mail-rcpt user@local.test -T /tmp/smoke-mail.txt \
+    || fail "mailpit: SMTP send failed"
+  retry 10 1 sh -c "curl -s 'http://127.0.0.1:8025/api/v1/search?query=subject:$subject' | grep '$subject' >/dev/null" \
+    || fail "mailpit: message not found via API"
+  pass mailpit
+}
+
+check_lgtm() {
+  retry 60 2 curl -sf http://127.0.0.1:3000/api/health >/dev/null || fail "lgtm: grafana not healthy"
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:4318/v1/traces \
+    -H 'Content-Type: application/json' -d '{"resourceSpans":[]}')
+  [[ "$code" == "200" ]] || fail "lgtm: OTLP/HTTP endpoint returned $code"
+  pass lgtm
+}
+
+if [[ $# -eq 0 ]]; then set -- postgres kafka seaweedfs redis mailpit lgtm; fi
 for component in "$@"; do "check_${component}"; done

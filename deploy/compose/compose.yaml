@@ -108,6 +108,31 @@ services:
         echo "buckets provisioned"
     restart: "no"
 
+  redis:
+    image: redis:8.10.2-alpine
+    ports:
+      # Host 6380: host 6379 is commonly taken by a local Redis. Containers still use redis:6379.
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    ports:
+      # Host 2525: Windows dynamic port range starts at 1024, so host 1025 can be taken. Containers still use mailpit:1025.
+      - "127.0.0.1:2525:1025"
+      - "127.0.0.1:8025:8025"
+
+  lgtm:
+    image: grafana/otel-lgtm:0.37.0
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+
 volumes:
   postgres-data:
   seaweedfs-data:
