@@ -1,0 +1,20 @@
+name: libs-java-messaging
+on:
+  push:
+    branches: [main]
+    paths: ["libs/java/messaging/**", ".github/workflows/libs-java-messaging.yml", ".github/actions/**"]
+  pull_request:
+    paths: ["libs/java/messaging/**", ".github/workflows/libs-java-messaging.yml", ".github/actions/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-java25
+      - run: ./mvnw -B verify
+        working-directory: libs/java/messaging
