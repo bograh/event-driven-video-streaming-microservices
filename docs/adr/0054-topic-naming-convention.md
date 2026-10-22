@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (DLT naming superseded by ADR-0055)
 date: 2026-10-22
 decision-makers: Bernard Ograh
 ---

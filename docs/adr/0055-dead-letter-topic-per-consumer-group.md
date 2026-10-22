@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-10-22
 decision-makers: Bernard Ograh
-supersedes: ADR-0036 (dead-letter topic naming only)
+supersedes: ADR-0036 and ADR-0054 (dead-letter topic naming only)
 ---
 
 # One dead-letter topic per consumer group: `<topic>.<consumer-group>.dlt`

@@ -58,5 +58,5 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0051](0051-media-processing-two-deployables.md) | Media Processing is one Go module with two entrypoints (transcoder and thumbnailer), deployed as separate containers | accepted |
 | [0052](0052-player-reports-views-to-engagement.md) | The player reports a view to Engagement after a playback threshold; Engagement emits `VideoViewed` | accepted |
 | [0053](0053-views-via-outbox-with-session-constraint.md) | `VideoViewed` is published through the outbox, with a unique playback-session constraint in Engagement | accepted |
-| [0054](0054-topic-naming-convention.md) | Topic naming: `<owning-service>.<event>.v<major>` | accepted |
+| [0054](0054-topic-naming-convention.md) | Topic naming: `<owning-service>.<event>.v<major>` | accepted; DLT naming superseded by [0055](0055-dead-letter-topic-per-consumer-group.md) |
 | [0055](0055-dead-letter-topic-per-consumer-group.md) | One dead-letter topic per consumer group: `<topic>.<consumer-group>.dlt` | accepted |
