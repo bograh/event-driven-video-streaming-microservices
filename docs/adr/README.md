@@ -84,3 +84,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0077](0077-storage-layout.md) | Storage layout: an `uploads` bucket and a `media` bucket with per-deployable sub-prefixes | accepted |
 | [0078](0078-topic-provisioning-and-local-kafka-defaults.md) | Topics are declared in a manifest and provisioned explicitly; local Kafka defaults | accepted |
 | [0079](0079-contract-code-generation.md) | Contract code generation: committed Go code via `buf generate`; Java generated at build time | accepted |
+| [0080](0080-spring-for-apache-kafka.md) | Spring for Apache Kafka is the Kafka client for the Spring services | accepted |
