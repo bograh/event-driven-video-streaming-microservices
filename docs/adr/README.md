@@ -67,3 +67,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0060](0060-video-event-catalogue.md) | Video event catalogue: lifecycle transition events plus one `video-details-changed` event | accepted |
 | [0061](0061-engagement-owns-counts-publishes-facts.md) | Engagement owns like and comment counts and publishes like and comment events | accepted |
 | [0062](0062-engagement-event-partition-keys.md) | Engagement events use the default entity-ID partition key (comment ID; `videoId:userId` for likes) | accepted |
+| [0063](0063-notification-routing-and-inbox.md) | Notification routing per event, with a stored in-app inbox | accepted |
