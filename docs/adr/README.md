@@ -76,3 +76,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0069](0069-kafbat-ui-for-local-kafka.md) | Kafbat UI for browsing Kafka locally | accepted |
 | [0070](0070-test-pyramid-with-real-infrastructure.md) | Testing: a pyramid with real infrastructure via Testcontainers, plus explicit failure-scenario tests | accepted |
 | [0071](0071-github-actions-path-filtered-ci.md) | CI on GitHub Actions with path-filtered workflows per service | accepted |
+| [0072](0072-phase-order-video-pipeline-first.md) | Phase order: foundations, then the video pipeline with stubbed identity, then Identity | accepted |
