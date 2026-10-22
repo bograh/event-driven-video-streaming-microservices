@@ -61,3 +61,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0054](0054-topic-naming-convention.md) | Topic naming: `<owning-service>.<event>.v<major>` | accepted; DLT naming superseded by [0055](0055-dead-letter-topic-per-consumer-group.md) |
 | [0055](0055-dead-letter-topic-per-consumer-group.md) | One dead-letter topic per consumer group: `<topic>.<consumer-group>.dlt` | accepted |
 | [0056](0056-dlt-replay-via-redrive-topics.md) | DLT replay copies records to a per-group redrive topic, driven by a generic CLI and an admin API endpoint | accepted |
+| [0057](0057-operations-service-hosts-replay-api.md) | A new Go Operations service hosts the replay API | accepted |
