@@ -91,3 +91,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0084](0084-outbox-retention-purge.md) | Sent outbox rows are kept for a retention period, then purged | accepted |
 | [0085](0085-inbox-schema-and-retention.md) | Inbox keyed by consumer group and event ID, kept longer than DLT retention | accepted |
 | [0086](0086-messaging-default-timings.md) | Default timing values for messaging plumbing | accepted |
+| [0087](0087-flyway-for-spring-migrations.md) | Flyway manages schema migrations in the Spring services; the messaging library migrates its own tables separately | accepted |
