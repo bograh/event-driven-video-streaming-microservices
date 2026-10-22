@@ -86,3 +86,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0079](0079-contract-code-generation.md) | Contract code generation: committed Go code via `buf generate`; Java generated at build time | accepted |
 | [0080](0080-spring-for-apache-kafka.md) | Spring for Apache Kafka is the Kafka client for the Spring services | accepted |
 | [0081](0081-outbox-sweeper-skip-locked.md) | Outbox sweepers claim rows with `FOR UPDATE SKIP LOCKED` | accepted |
+| [0082](0082-respond-after-commit-publish-async.md) | HTTP responses return after the database commit; outbox rows are published asynchronously | accepted |
