@@ -18,6 +18,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 public class Outbox {
 
+  private static final Object PENDING_KEY = new Object();
+
   private final OutboxRepository repository;
   private final TraceContextCodec traceContext;
   private final Clock clock;
@@ -47,8 +49,6 @@ public class Outbox {
     return eventId;
   }
 
-  private static final Object PENDING_KEY = new Object();
-
   @SuppressWarnings("unchecked")
   private List<Long> pendingIdsForCurrentTransaction() {
     List<Long> pending = (List<Long>) TransactionSynchronizationManager.getResource(PENDING_KEY);
@@ -56,6 +56,17 @@ public class Outbox {
       List<Long> ids = new ArrayList<>();
       TransactionSynchronizationManager.bindResource(PENDING_KEY, ids);
       TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        // Custom resources are thread-scoped, so release them while this transaction is suspended.
+        @Override
+        public void suspend() {
+          TransactionSynchronizationManager.unbindResource(PENDING_KEY);
+        }
+
+        @Override
+        public void resume() {
+          TransactionSynchronizationManager.bindResource(PENDING_KEY, ids);
+        }
+
         @Override
         public void afterCommit() {
           dispatcher.dispatch(List.copyOf(ids));

@@ -44,6 +44,7 @@ public class OutboxDispatcher implements SmartLifecycle {
 
   @Override
   public void start() {
+    if (executor != null) return;
     AtomicInteger n = new AtomicInteger();
     executor = new ThreadPoolExecutor(threads, threads, 0L, TimeUnit.MILLISECONDS,
         new ArrayBlockingQueue<>(queueCapacity),

@@ -13,6 +13,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 // The sweeper is effectively disabled, so anything published here came from the after-commit dispatch.
@@ -25,6 +27,24 @@ class OutboxDispatchTest {
   @Autowired Outbox outbox;
   @Autowired TransactionTemplate tx;
   @Autowired DataSource dataSource;
+  @Autowired PlatformTransactionManager txManager;
+
+  @Test
+  void requiresNewTransactionDispatchesItsOwnEventsWhenOuterRollsBack() {
+    String topicA = "t.dispatch.outer." + UUID.randomUUID();
+    String topicB = "t.dispatch.inner." + UUID.randomUUID();
+    TransactionTemplate inner = new TransactionTemplate(txManager);
+    inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+    tx.executeWithoutResult(s -> {
+      outbox.append(topicA, "k", StringValue.of("a"));
+      inner.executeWithoutResult(s2 -> outbox.append(topicB, "k", StringValue.of("b")));
+      s.setRollbackOnly();
+    });
+
+    assertThat(OutboxRelayTest.readAll(topicB, 1)).hasSize(1);
+    assertThat(OutboxRelayTest.readAll(topicA, 1)).isEmpty();
+  }
 
   @Test
   void committedEventsArePublishedWithoutTheSweeper() {
