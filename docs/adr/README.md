@@ -65,3 +65,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0058](0058-admin-role-managed-by-identity.md) | Admin access is authorised by an `admin` role managed by Identity | accepted |
 | [0059](0059-admin-dashboard-in-main-spa-later.md) | The admin dashboard is an admin section of the main SPA, built later | accepted |
 | [0060](0060-video-event-catalogue.md) | Video event catalogue: lifecycle transition events plus one `video-details-changed` event | accepted |
+| [0061](0061-engagement-owns-counts-publishes-facts.md) | Engagement owns like and comment counts and publishes like and comment events | accepted |
