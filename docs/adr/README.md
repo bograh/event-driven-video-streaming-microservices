@@ -57,3 +57,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0050](0050-thumbnails-as-parallel-step.md) | Thumbnails are produced by a separate, parallel step that Video fans in | accepted |
 | [0051](0051-media-processing-two-deployables.md) | Media Processing is one Go module with two entrypoints (transcoder and thumbnailer), deployed as separate containers | accepted |
 | [0052](0052-player-reports-views-to-engagement.md) | The player reports a view to Engagement after a playback threshold; Engagement emits `VideoViewed` | accepted |
+| [0053](0053-views-via-outbox-with-session-constraint.md) | `VideoViewed` is published through the outbox, with a unique playback-session constraint in Engagement | accepted |
