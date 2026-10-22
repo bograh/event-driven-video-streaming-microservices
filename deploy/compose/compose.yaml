@@ -133,6 +133,19 @@ services:
       - "127.0.0.1:4317:4317"
       - "127.0.0.1:4318:4318"
 
+  kafbat-ui:
+    image: kafbat/kafka-ui:v1.5.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_CONFIG_ADDITIONAL-LOCATION: /etc/kafkaui/config.yml
+    volumes:
+      - ./kafbat/config.yml:/etc/kafkaui/config.yml:ro
+      - ../../contracts/proto:/protos:ro
+
 volumes:
   postgres-data:
   seaweedfs-data:

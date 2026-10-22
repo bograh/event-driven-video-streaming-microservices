@@ -75,5 +75,21 @@ check_lgtm() {
   pass lgtm
 }
 
-if [[ $# -eq 0 ]]; then set -- postgres kafka seaweedfs redis mailpit lgtm; fi
+check_kafbat() {
+  retry 60 2 sh -c "curl -sf http://127.0.0.1:8080/api/clusters | grep '\"status\":\"ONLINE\"' >/dev/null" \
+    || fail "kafbat: cluster 'local' not online"
+  local id="probe-$(date +%s%N)"
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+    "http://127.0.0.1:8080/api/clusters/local/topics/smoke.probe.v1/messages" \
+    -H 'Content-Type: application/json' \
+    -d "{\"partition\":0,\"key\":\"$id\",\"value\":\"{\\\"probeId\\\":\\\"$id\\\",\\\"note\\\":\\\"smoke\\\"}\",\"keySerde\":\"String\",\"valueSerde\":\"ProtobufFile\"}")
+  [[ "$code" == "200" ]] || fail "kafbat: producing a Probe via ProtobufFile serde returned $code"
+  curl -s -N --max-time 20 \
+    "http://127.0.0.1:8080/api/clusters/local/topics/smoke.probe.v1/messages/v2?mode=LATEST&limit=20&keySerde=String&valueSerde=ProtobufFile" \
+    | grep "$id" | grep 'probeId' >/dev/null || fail "kafbat: Probe not decoded from protobuf"
+  pass kafbat
+}
+
+if [[ $# -eq 0 ]]; then set -- postgres kafka seaweedfs redis mailpit lgtm kafbat; fi
 for component in "$@"; do "check_${component}"; done
