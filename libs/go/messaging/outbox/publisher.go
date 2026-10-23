@@ -62,9 +62,11 @@ func (p *Publisher) Publish(ctx context.Context, rows []Row) []int64 {
 func (p *Publisher) record(r Row) *kgo.Record {
 	headers := []kgo.RecordHeader{
 		{Key: event.HeaderEventID, Value: []byte(r.EventID.String())},
-		{Key: event.HeaderEventType, Value: []byte(r.EventType)},
 		{Key: event.HeaderOccurredAt, Value: []byte(r.OccurredAt.UTC().Format(time.RFC3339Nano))},
 		{Key: event.HeaderProducer, Value: []byte(p.producerName)},
+	}
+	if r.EventType != "" { // a tombstone has no event type
+		headers = append(headers, kgo.RecordHeader{Key: event.HeaderEventType, Value: []byte(r.EventType)})
 	}
 	if r.Traceparent != "" {
 		headers = append(headers, kgo.RecordHeader{Key: event.HeaderTraceparent, Value: []byte(r.Traceparent)})

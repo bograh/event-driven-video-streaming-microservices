@@ -110,17 +110,28 @@ func (t *Tx) Append(ctx context.Context, topic, key string, msg proto.Message) (
 	if err != nil {
 		return uuid.Nil, err
 	}
-	traceparent, tracestate := tracing.Capture(ctx)
-	row := Row{
-		EventID:     uuid.New(),
-		Topic:       topic,
-		Key:         key,
-		EventType:   string(msg.ProtoReflect().Descriptor().FullName()),
-		Payload:     payload,
-		OccurredAt:  t.o.now().UTC(),
-		Traceparent: traceparent,
-		Tracestate:  tracestate,
+	if payload == nil {
+		payload = []byte{} // an empty message is not a tombstone: nil would store NULL and break the shape check
 	}
+	return t.appendRow(ctx, Row{
+		EventID:    uuid.New(),
+		Topic:      topic,
+		Key:        key,
+		EventType:  string(msg.ProtoReflect().Descriptor().FullName()),
+		Payload:    payload,
+		OccurredAt: t.o.now().UTC(),
+	})
+}
+
+// AppendTombstone writes a tombstone for key to a compacted state topic (ADR-0065). It is published as
+// a nil-value record with no event-type header. Call it in the transaction that deletes the entity.
+func (t *Tx) AppendTombstone(ctx context.Context, topic, key string) (uuid.UUID, error) {
+	return t.appendRow(ctx, Row{EventID: uuid.New(), Topic: topic, Key: key, OccurredAt: t.o.now().UTC()})
+}
+
+// appendRow captures the trace context, inserts row and records its ID for publishing after commit.
+func (t *Tx) appendRow(ctx context.Context, row Row) (uuid.UUID, error) {
+	row.Traceparent, row.Tracestate = tracing.Capture(ctx)
 	id, err := insert(ctx, t.Tx, row)
 	if err != nil {
 		return uuid.Nil, err

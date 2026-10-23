@@ -15,7 +15,7 @@ type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-const rowColumns = `id, event_id, topic, message_key, event_type, payload, occurred_at,
+const rowColumns = `id, event_id, topic, message_key, coalesce(event_type, ''), payload, occurred_at,
 	coalesce(traceparent, ''), coalesce(tracestate, '')`
 
 func insert(ctx context.Context, q querier, r Row) (int64, error) {
@@ -25,7 +25,7 @@ func insert(ctx context.Context, q querier, r Row) (int64, error) {
 		  (event_id, topic, message_key, event_type, payload, occurred_at, traceparent, tracestate)
 		values ($1, $2, $3, $4, $5, $6, $7, $8)
 		returning id`,
-		r.EventID, r.Topic, r.Key, r.EventType, r.Payload, r.OccurredAt, nullable(r.Traceparent), nullable(r.Tracestate),
+		r.EventID, r.Topic, r.Key, nullable(r.EventType), r.Payload, r.OccurredAt, nullable(r.Traceparent), nullable(r.Tracestate),
 	).Scan(&id)
 	return id, err
 }

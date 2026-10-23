@@ -77,3 +77,15 @@ func TestPermanentClassification(t *testing.T) {
 	require.Same(t, base, Cause(Permanent(base)))
 	require.Same(t, base, Cause(base))
 }
+
+func TestANilValueRecordMayOmitEventType(t *testing.T) {
+	r := record(HeaderEventID, uuid.NewString(), HeaderOccurredAt, "2026-10-23T09:00:00Z", HeaderProducer, "video")
+	r.Value = nil
+	m, err := ParseMetadata(r)
+	require.NoError(t, err)
+	require.Empty(t, m.EventType)
+
+	r.Value = []byte{1}
+	_, err = ParseMetadata(r)
+	require.True(t, IsPermanent(err), "a record with a value still needs event-type")
+}
