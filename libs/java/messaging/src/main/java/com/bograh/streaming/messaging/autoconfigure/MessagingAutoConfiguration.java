@@ -96,7 +96,8 @@ public class MessagingAutoConfiguration {
     // Start from Boot's spring.kafka producer settings (security, SSL, client id, extra
     // properties); the ADR-0083 settings below are applied last so they always win (ADR-0088).
     Map<String, Object> config = new HashMap<>(kafka.buildProducerProperties());
-    config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, String.join(",", kafka.getBootstrapServers()));
+    // Bootstrap servers come from Boot's map, which already prefers spring.kafka.producer.bootstrap-servers.
+    config.remove(ProducerConfig.TRANSACTIONAL_ID_CONFIG); // ADR-0083: idempotent, not transactional
     config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
     config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
     // ADR-0083

@@ -35,9 +35,19 @@ class ProducerConfigTest {
         "spring.kafka.bootstrap-servers", "broker:9093",
         "spring.kafka.producer.acks", "1",
         "spring.kafka.producer.compression-type", "none",
-        "spring.kafka.producer.properties.max.block.ms", "60000"));
+        "spring.kafka.producer.properties.max.block.ms", "60000",
+        "spring.kafka.producer.properties.transactional.id", "tx"));
 
     assertThat(config).containsEntry("acks", "all").containsEntry("compression.type", "zstd")
-        .containsEntry("enable.idempotence", true).containsEntry("max.block.ms", 5000);
+        .containsEntry("enable.idempotence", true).containsEntry("max.block.ms", 5000).doesNotContainKey("transactional.id");
+  }
+
+  @Test
+  void producerSpecificBootstrapServersWin() {
+    var config = producerConfig(Map.of(
+        "spring.kafka.bootstrap-servers", "global:9092",
+        "spring.kafka.producer.bootstrap-servers", "producer:9092"));
+
+    assertThat(config.get("bootstrap.servers").toString()).contains("producer:9092").doesNotContain("global");
   }
 }
