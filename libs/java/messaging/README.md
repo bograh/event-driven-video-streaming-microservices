@@ -54,7 +54,7 @@ void onState(ConsumerRecord<String, byte[]> record) throws InvalidProtocolBuffer
     delete(record.key()); // the entity was deleted
     return;
   }
-  VideoState state = VideoState.parseFrom(record.value());
+  Video state = Video.parseFrom(record.value());
   …
 }
 ```

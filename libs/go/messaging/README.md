@@ -43,7 +43,7 @@ ob, _ := outbox.New(pool, client, "transcoder", outbox.DefaultConfig(), log)
 go ob.Run(ctx)
 go inbox.RunPurger(ctx, pool, inbox.DefaultConfig(), log)
 
-cfg := consumer.DefaultConfig("transcoder", "video.uploaded.v1")
+cfg := consumer.DefaultConfig("transcoder", "video.video-uploaded.v1")
 cfg.ClientOptions = []kgo.Opt{kgo.SeedBrokers(brokers...)}
 c, _ := consumer.New(cfg, handle, log)
 c.PauseWhileOpen(storageBreaker)
