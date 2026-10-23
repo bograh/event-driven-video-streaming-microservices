@@ -70,4 +70,10 @@ class EventMetadataTest {
         .isInstanceOf(PermanentEventException.class)
         .hasMessageContaining(EventHeaders.EVENT_TYPE);
   }
+
+  @Test
+  void isTombstoneIsTrueOnlyForANullValue() {
+    assertThat(EventMetadata.isTombstone(withoutEventType(null))).isTrue();
+    assertThat(EventMetadata.isTombstone(withoutEventType(new byte[0]))).isFalse();
+  }
 }

@@ -16,6 +16,14 @@ import org.jspecify.annotations.Nullable;
  */
 public record EventMetadata(UUID eventId, @Nullable String eventType, Instant occurredAt, String producer) {
 
+  /**
+   * True for a tombstone: a null-value record meaning the entity was deleted (ADR-0065). A consumer of a
+   * compacted state topic must check this before parsing the value.
+   */
+  public static boolean isTombstone(ConsumerRecord<?, ?> record) {
+    return record.value() == null;
+  }
+
   /** Reads the metadata; missing or malformed headers are permanent failures. */
   public static EventMetadata from(ConsumerRecord<?, ?> record) {
     try {

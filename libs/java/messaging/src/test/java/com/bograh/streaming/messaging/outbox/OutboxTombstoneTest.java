@@ -8,7 +8,9 @@ import com.bograh.streaming.messaging.headers.EventHeaders;
 import com.bograh.streaming.messaging.headers.EventMetadata;
 import com.bograh.streaming.messaging.testsupport.Containers;
 import com.bograh.streaming.messaging.testsupport.TestApplication;
+import java.time.Instant;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +26,7 @@ class OutboxTombstoneTest {
 
   @Autowired Outbox outbox;
   @Autowired TransactionTemplate tx;
+  @Autowired OutboxRepository repository;
 
   @Test
   void aTombstoneIsPublishedWithANullValueAndNoEventType() {
@@ -46,5 +49,17 @@ class OutboxTombstoneTest {
   void aTombstoneOutsideATransactionIsRejected() {
     assertThatThrownBy(() -> outbox.appendTombstone("t.any", "video-1"))
         .isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void aPayloadWithoutAnEventTypeViolatesTheShapeConstraint() {
+    assertThatThrownBy(() -> repository.insert(UUID.randomUUID(), "t.any", "k", null, new byte[] {1}, Instant.now(), null, null))
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  @Test
+  void anEventTypeWithoutAPayloadViolatesTheShapeConstraint() {
+    assertThatThrownBy(() -> repository.insert(UUID.randomUUID(), "t.any", "k", "x.Type", null, Instant.now(), null, null))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 }

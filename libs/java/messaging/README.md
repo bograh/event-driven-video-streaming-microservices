@@ -43,6 +43,22 @@ spring:
 Parse Protobuf in the listener (`VideoUploaded.parseFrom(record.value())`). A parse failure is a
 permanent failure.
 
+A consumer of a compacted state topic must check `EventMetadata.isTombstone(record)` before parsing the
+value: a null value means the entity was deleted, and `parseFrom(null)` throws. The listener must
+therefore take a `ConsumerRecord<String, byte[]>`, not a bare `byte[]` payload.
+
+```java
+@KafkaListener(id = "video-state", topics = "video.video-state.v1")
+void onState(ConsumerRecord<String, byte[]> record) throws InvalidProtocolBufferException {
+  if (EventMetadata.isTombstone(record)) {
+    delete(record.key()); // the entity was deleted
+    return;
+  }
+  VideoState state = VideoState.parseFrom(record.value());
+  …
+}
+```
+
 A `DataSource` is required (the outbox and inbox live in the service's database). The producer starts
 from Boot's `spring.kafka` settings (security/SSL, client id, `spring.kafka.properties.*`); the
 library's ADR-0083 settings (`acks=all`, idempotence, timeouts, zstd, `max.block.ms=5s`) are applied
