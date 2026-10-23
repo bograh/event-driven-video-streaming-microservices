@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -123,5 +125,22 @@ class ErrorHandlingTest {
     assertThat(header(onlyDltRecordFor("permanent-redrive"), DeadLetterHeaders.ORIGINAL_TOPIC))
         .isEqualTo(TOPIC + "." + GROUP + ".redrive");
     assertThat(OutboxRelayTest.readAll(TOPIC + "." + GROUP + ".redrive." + GROUP + ".dlt", 1)).isEmpty();
+  }
+
+  @Test
+  void redrivenRecordKeepsOneCopyOfEachDltHeader() throws Exception {
+    var headers = new RecordHeaders();
+    headers.add(DeadLetterHeaders.ATTEMPTS, "9".getBytes(UTF_8));
+    headers.add(DeadLetterHeaders.ERROR_MESSAGE, "old".getBytes(UTF_8));
+    messagingKafkaTemplate.send(new ProducerRecord<>(TOPIC + "." + GROUP + ".redrive", null,
+        "permanent-redrive-again", new byte[] {1}, headers)).join();
+    awaitAttempts("permanent-redrive-again", 1);
+
+    var dlt = onlyDltRecordFor("permanent-redrive-again");
+    for (String name : DeadLetterHeaders.NAMES) {
+      assertThat(dlt.headers().headers(name)).as(name).hasSize(1);
+    }
+    assertThat(header(dlt, DeadLetterHeaders.ATTEMPTS)).isEqualTo("1");
+    assertThat(header(dlt, DeadLetterHeaders.ERROR_MESSAGE)).isEqualTo("bad payload");
   }
 }

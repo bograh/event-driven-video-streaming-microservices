@@ -37,7 +37,7 @@ public final class DeadLetterHeaders {
     add(headers, ORIGINAL_OFFSET, Long.toString(record.offset()));
     add(headers, CONSUMER_GROUP, group);
     add(headers, ERROR_CLASS, error.getClass().getName());
-    add(headers, ERROR_MESSAGE, truncate(String.valueOf(error.getMessage())));
+    add(headers, ERROR_MESSAGE, truncate(error.getMessage() == null ? "" : error.getMessage()));
     add(headers, ATTEMPTS, Integer.toString(attempts));
     add(headers, FAILED_AT, failedAt.toString());
     return headers;

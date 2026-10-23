@@ -33,6 +33,14 @@ class DeadLetterHeadersTest {
   }
 
   @Test
+  void aNullExceptionMessageBecomesEmpty() {
+    var record = new ConsumerRecord<>("orders.v1", 0, 1L, "order-1", new byte[] {1});
+    Headers h = DeadLetterHeaders.build(record, "billing", new IllegalStateException(), 1, Instant.now());
+
+    assertThat(value(h, DeadLetterHeaders.ERROR_MESSAGE)).isEmpty();
+  }
+
+  @Test
   void unwrapsSpringsListenerException() {
     var cause = new PermanentEventException("bad payload");
     assertThat(DeadLetterHeaders.listenerError(new ListenerExecutionFailedException("listener failed", cause)))
