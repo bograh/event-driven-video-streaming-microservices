@@ -8,3 +8,31 @@ kafka:
             protobufFilesDir: /protos
             protobufMessageNameByTopic:
               "smoke.probe.v1": streaming.platform.v1.Probe
+              "video.video-uploaded.v1": streaming.video.v1.VideoUploaded
+              "video.video-ready.v1": streaming.video.v1.VideoReady
+              "video.video-processing-failed.v1": streaming.video.v1.VideoProcessingFailed
+              "video.video-details-changed.v1": streaming.video.v1.VideoDetailsChanged
+              "video.video-deleted.v1": streaming.video.v1.VideoDeleted
+              "video.video-state.v1": streaming.video.v1.Video
+              "media-processing.transcoding-completed.v1": streaming.mediaprocessing.v1.TranscodingCompleted
+              "media-processing.transcoding-failed.v1": streaming.mediaprocessing.v1.TranscodingFailed
+              "media-processing.thumbnail-generated.v1": streaming.mediaprocessing.v1.ThumbnailGenerated
+              "media-processing.thumbnail-failed.v1": streaming.mediaprocessing.v1.ThumbnailFailed
+              "video.video-uploaded.v1.transcoder.dlt": streaming.video.v1.VideoUploaded
+              "video.video-uploaded.v1.transcoder.redrive": streaming.video.v1.VideoUploaded
+              "video.video-uploaded.v1.thumbnailer.dlt": streaming.video.v1.VideoUploaded
+              "video.video-uploaded.v1.thumbnailer.redrive": streaming.video.v1.VideoUploaded
+              "video.video-deleted.v1.transcoder-cleanup.dlt": streaming.video.v1.VideoDeleted
+              "video.video-deleted.v1.transcoder-cleanup.redrive": streaming.video.v1.VideoDeleted
+              "video.video-deleted.v1.thumbnailer-cleanup.dlt": streaming.video.v1.VideoDeleted
+              "video.video-deleted.v1.thumbnailer-cleanup.redrive": streaming.video.v1.VideoDeleted
+              "video.video-deleted.v1.video-upload-cleanup.dlt": streaming.video.v1.VideoDeleted
+              "video.video-deleted.v1.video-upload-cleanup.redrive": streaming.video.v1.VideoDeleted
+              "media-processing.transcoding-completed.v1.video.dlt": streaming.mediaprocessing.v1.TranscodingCompleted
+              "media-processing.transcoding-completed.v1.video.redrive": streaming.mediaprocessing.v1.TranscodingCompleted
+              "media-processing.transcoding-failed.v1.video.dlt": streaming.mediaprocessing.v1.TranscodingFailed
+              "media-processing.transcoding-failed.v1.video.redrive": streaming.mediaprocessing.v1.TranscodingFailed
+              "media-processing.thumbnail-generated.v1.video.dlt": streaming.mediaprocessing.v1.ThumbnailGenerated
+              "media-processing.thumbnail-generated.v1.video.redrive": streaming.mediaprocessing.v1.ThumbnailGenerated
+              "media-processing.thumbnail-failed.v1.video.dlt": streaming.mediaprocessing.v1.ThumbnailFailed
+              "media-processing.thumbnail-failed.v1.video.redrive": streaming.mediaprocessing.v1.ThumbnailFailed
