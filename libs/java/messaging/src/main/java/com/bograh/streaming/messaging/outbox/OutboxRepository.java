@@ -58,7 +58,7 @@ public class OutboxRepository {
     return jdbc.sql("""
             select * from outbox_events
             where sent_at is null and created_at < :cutoff
-            order by created_at
+            order by created_at, id -- id breaks ties: rows of one transaction share created_at
             limit :limit
             for update skip locked""")
         .param("cutoff", Timestamp.from(createdBefore))
