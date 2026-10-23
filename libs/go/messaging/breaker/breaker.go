@@ -35,6 +35,9 @@ func DefaultConfig() Config {
 // errSlowCall reports a slow success to the breaker as a failure.
 var errSlowCall = errors.New("slow call")
 
+// errCancelled marks a call that failed because its ctx was cancelled; the breaker does not count it.
+var errCancelled = errors.New("call cancelled")
+
 // Breaker guards calls to one dependency.
 type Breaker struct {
 	name string
@@ -54,6 +57,7 @@ func New(name string, cfg Config, log *slog.Logger) *Breaker {
 		WithFailureThresholdRatio(cfg.FailureThreshold, cfg.FailureCapacity).
 		WithSuccessThresholdRatio(cfg.HalfOpenSuccesses, cfg.HalfOpenCalls).
 		WithDelay(cfg.OpenDelay).
+		HandleIf(func(_ any, err error) bool { return err != nil && !errors.Is(err, errCancelled) }).
 		OnStateChanged(func(e circuitbreaker.StateChangedEvent) {
 			log.Info("circuit breaker state changed", "breaker", name, "from", e.OldState, "to", e.NewState)
 			b.notify(e.NewState)
@@ -70,10 +74,16 @@ func (b *Breaker) Run(ctx context.Context, fn func(context.Context) error) error
 		if err == nil && time.Since(start) > b.cfg.SlowCall {
 			return errSlowCall
 		}
+		if err != nil && ctx.Err() != nil {
+			return errCancelled // a rebalance or shutdown is not the dependency's fault
+		}
 		return err
 	})
 	if errors.Is(err, errSlowCall) {
 		return nil
+	}
+	if errors.Is(err, errCancelled) {
+		return ctx.Err()
 	}
 	return err
 }

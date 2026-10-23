@@ -17,6 +17,20 @@ var (
 	ok   = func(context.Context) error { return nil }
 )
 
+func TestCancelledCallsDoNotOpenTheBreaker(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.FailureThreshold, cfg.FailureCapacity = 1, 1
+	b := New("dependency", cfg, nil)
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
+
+	for range 3 {
+		err := b.Run(cctx, func(c context.Context) error { return c.Err() })
+		require.ErrorIs(t, err, context.Canceled)
+	}
+	require.Equal(t, circuitbreaker.ClosedState, b.State())
+}
+
 func TestOpensAfterTenFailuresAndClosesAfterTrialSuccesses(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.OpenDelay = 200 * time.Millisecond
