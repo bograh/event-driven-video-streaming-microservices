@@ -109,9 +109,10 @@ func (o *Outbox) InTx(ctx context.Context, fn func(ctx context.Context, tx *Tx) 
 	if err != nil {
 		return err
 	}
+	// No-op after a successful commit; covers errors and panics, and works even if ctx is cancelled.
+	defer ptx.Rollback(context.WithoutCancel(ctx))
 	tx := &Tx{Tx: ptx, o: o}
 	if err := fn(ctx, tx); err != nil {
-		_ = ptx.Rollback(ctx)
 		return err
 	}
 	if err := ptx.Commit(ctx); err != nil {

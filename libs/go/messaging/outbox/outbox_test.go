@@ -83,6 +83,23 @@ func TestAFailedTransactionLeavesNoEvent(t *testing.T) {
 	require.Zero(t, countRows(t, pool))
 }
 
+func TestAPanicInTheTransactionRollsBack(t *testing.T) {
+	pool := newDB(t)
+	o := New(pool, producerClient(t), "video", quietConfig(), nil)
+
+	require.Panics(t, func() {
+		_ = o.InTx(ctx, func(ctx context.Context, tx *Tx) error {
+			if _, err := tx.Append(ctx, "any.topic", "video-1", wrapperspb.String("x")); err != nil {
+				return err
+			}
+			panic("boom")
+		})
+	})
+
+	require.Zero(t, countRows(t, pool))
+	require.Zero(t, pool.Stat().AcquiredConns())
+}
+
 func TestAppendStoresTheCurrentTraceContext(t *testing.T) {
 	prev := otel.GetTextMapPropagator()
 	otel.SetTextMapPropagator(propagation.TraceContext{})
