@@ -4,6 +4,7 @@ package testkit
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -40,11 +41,14 @@ var (
 func Main(m *testing.M) {
 	code := m.Run()
 	ctx := context.Background()
-	if pg != nil {
-		_ = pg.Terminate(ctx)
+	mu.Lock()
+	p, k := pg, kafka
+	mu.Unlock()
+	if p != nil {
+		_ = p.Terminate(ctx)
 	}
-	if kafka != nil {
-		_ = kafka.Terminate(ctx)
+	if k != nil {
+		_ = k.Terminate(ctx)
 	}
 	os.Exit(code)
 }
@@ -180,9 +184,11 @@ func Topic(t testing.TB, prefix string) string {
 // CreateTopics creates topics with 3 partitions and replication factor 1 (ADR-0078).
 func CreateTopics(t testing.TB, topics ...string) {
 	t.Helper()
+	// Build the client first: it may start the Kafka container, which must not eat into the deadline.
+	adm := kadm.NewClient(Client(t))
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	resp, err := kadm.NewClient(Client(t)).CreateTopics(ctx, 3, 1, nil, topics...)
+	resp, err := adm.CreateTopics(ctx, 3, 1, nil, topics...)
 	if err != nil {
 		t.Fatalf("create topics: %v", err)
 	}
@@ -191,6 +197,39 @@ func CreateTopics(t testing.TB, topics ...string) {
 			t.Fatalf("create topic %s: %v", r.Topic, r.Err)
 		}
 	}
+	// The controller accepts the request before broker metadata shows the topics; wait until it does.
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		if topicsReady(ctx, adm, topics) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatalf("topics %v not visible with 3 led partitions before the deadline: %v", topics, ctx.Err())
+		case <-tick.C:
+		}
+	}
+}
+
+// topicsReady reports whether every topic is listed without error and has 3 partitions, all with a leader.
+func topicsReady(ctx context.Context, adm *kadm.Client, topics []string) bool {
+	details, err := adm.ListTopics(ctx, topics...)
+	if err != nil {
+		return false
+	}
+	for _, name := range topics {
+		d, ok := details[name]
+		if !ok || d.Err != nil || len(d.Partitions) != 3 {
+			return false
+		}
+		for _, p := range d.Partitions {
+			if p.Err != nil || p.Leader < 0 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ReadAll reads topic from the start until want records arrive or timeout passes.
@@ -204,6 +243,9 @@ func ReadAll(t testing.TB, topic string, want int, timeout time.Duration) []*kgo
 		fetches := cl.PollFetches(ctx)
 		if ctx.Err() != nil {
 			break
+		}
+		if err := fetches.Err0(); err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+			t.Logf("fetch %s: %v", topic, err)
 		}
 		fetches.EachRecord(func(r *kgo.Record) { out = append(out, r) })
 	}
