@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package streaming.common.v1;
+
+option go_package = "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/common/v1;commonv1";
+option java_multiple_files = true;
+option java_package = "com.bograh.streaming.contracts.common.v1";
+
+// FailureReason says why media processing failed (ADR-0094). Consumers treat
+// values they don't know as a generic failure.
+enum FailureReason {
+  FAILURE_REASON_UNSPECIFIED = 0;
+  // Not a video, or corrupt.
+  FAILURE_REASON_INVALID_INPUT = 1;
+  // A container or codec that is not supported.
+  FAILURE_REASON_UNSUPPORTED_FORMAT = 2;
+  // The encoder failed.
+  FAILURE_REASON_PROCESSING_ERROR = 3;
+  // Every attempt was used (ADR-0095).
+  FAILURE_REASON_ATTEMPTS_EXHAUSTED = 4;
+  // Video's watchdog gave up waiting (ADR-0095).
+  FAILURE_REASON_TIMED_OUT = 5;
+}
+
+// Rendition is one HLS variant (ADR-0045, ADR-0098).
+message Rendition {
+  // For example "720p".
+  string name = 1;
+  int32 width = 2;
+  int32 height = 3;
+  // Peak bandwidth, as in the master playlist's BANDWIDTH attribute.
+  int32 bandwidth_bps = 4;
+}
