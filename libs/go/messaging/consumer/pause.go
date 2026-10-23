@@ -13,15 +13,22 @@ import (
 // retried meanwhile and are never dead-lettered because of the breaker. Wrap the handler's calls to the
 // dependency in b.Run.
 func (c *Consumer) PauseWhileOpen(b *breaker.Breaker) {
-	b.OnStateChange(func(s circuitbreaker.State) { c.breakerChanged(b, s) })
-	if b.State() == circuitbreaker.OpenState {
-		c.breakerChanged(b, circuitbreaker.OpenState)
-	}
+	b.OnStateChange(func(circuitbreaker.State) { c.breakerChanged(b) })
+	c.breakerChanged(b)
 }
 
-func (c *Consumer) breakerChanged(b *breaker.Breaker, s circuitbreaker.State) {
+// breakerChanged treats a state-change notification only as a cue: failsafe calls listeners after
+// releasing its lock, so notifications can arrive out of order. The decision comes from b's current
+// state, read under pauseMu.
+func (c *Consumer) breakerChanged(b *breaker.Breaker) {
 	c.pauseMu.Lock()
 	defer c.pauseMu.Unlock()
+	c.applyBreakerState(b, b.State())
+}
+
+// applyBreakerState records b as open, or forgets it, according to s, and pauses or resumes fetching.
+// c.pauseMu must be held.
+func (c *Consumer) applyBreakerState(b *breaker.Breaker, s circuitbreaker.State) {
 	wasPaused := len(c.openBreakers) > 0
 	if s == circuitbreaker.OpenState {
 		c.breakerGen++

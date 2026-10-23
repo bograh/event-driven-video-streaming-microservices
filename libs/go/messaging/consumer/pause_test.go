@@ -32,19 +32,26 @@ func paused(c *Consumer) []string {
 	return p
 }
 
+// apply feeds a state straight to applyBreakerState, holding pauseMu as the real callers do.
+func (c *Consumer) apply(b *breaker.Breaker, s circuitbreaker.State) {
+	c.pauseMu.Lock()
+	defer c.pauseMu.Unlock()
+	c.applyBreakerState(b, s)
+}
+
 func TestFetchingPausesWhileAnyBreakerIsOpen(t *testing.T) {
 	c := idle(t)
 	a := breaker.New("a", breaker.DefaultConfig(), nil)
 	b := breaker.New("b", breaker.DefaultConfig(), nil)
 
-	c.breakerChanged(a, circuitbreaker.OpenState)
+	c.apply(a, circuitbreaker.OpenState)
 	require.Equal(t, []string{"orders.v1", "orders.v1.g1.redrive"}, paused(c))
 
-	c.breakerChanged(b, circuitbreaker.OpenState)
-	c.breakerChanged(a, circuitbreaker.ClosedState)
+	c.apply(b, circuitbreaker.OpenState)
+	c.apply(a, circuitbreaker.ClosedState)
 	require.NotEmpty(t, paused(c), "b is still open")
 
-	c.breakerChanged(b, circuitbreaker.HalfOpenState)
+	c.apply(b, circuitbreaker.HalfOpenState)
 	require.Empty(t, paused(c))
 }
 
@@ -54,7 +61,7 @@ func TestFetchingResumesWhenTheOpenDelayElapses(t *testing.T) {
 	cfg.OpenDelay = 100 * time.Millisecond
 	b := breaker.New("a", cfg, nil)
 
-	c.breakerChanged(b, circuitbreaker.OpenState)
+	c.apply(b, circuitbreaker.OpenState)
 	require.NotEmpty(t, paused(c))
 
 	require.Eventually(t, func() bool { return len(paused(c)) == 0 }, 5*time.Second, 10*time.Millisecond)
@@ -77,6 +84,20 @@ func TestPauseWhileOpenFollowsTheBreaker(t *testing.T) {
 	require.Empty(t, paused(d))
 	require.Error(t, later.Run(context.Background(), fail))
 	require.Eventually(t, func() bool { return len(paused(d)) > 0 }, 5*time.Second, 10*time.Millisecond)
+}
+
+func TestALateClosedNotificationDoesNotResumeAnOpenBreaker(t *testing.T) {
+	c := idle(t)
+	b := breaker.New("a", breaker.Config{FailureThreshold: 1, FailureCapacity: 1, SlowCall: time.Second,
+		OpenDelay: 30 * time.Second, HalfOpenSuccesses: 1, HalfOpenCalls: 1}, nil)
+	require.Error(t, b.Run(context.Background(), func(context.Context) error { return errors.New("down") }))
+	require.Equal(t, circuitbreaker.OpenState, b.State())
+	c.breakerChanged(b)
+	require.NotEmpty(t, paused(c))
+
+	// A stale Closed cue arrives while the breaker is really open.
+	c.breakerChanged(b)
+	require.NotEmpty(t, paused(c), "the breaker's current state decides, not the notification")
 }
 
 func TestAConsumerWaitsOutAnOutageWithoutDeadLettering(t *testing.T) {
