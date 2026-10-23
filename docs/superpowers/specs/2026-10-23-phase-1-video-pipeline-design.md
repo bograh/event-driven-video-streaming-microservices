@@ -1,6 +1,6 @@
 # Phase 1 — Video pipeline: design
 
-**Status:** draft for review · **Date:** 2026-10-23 · **Decision-maker:** Bernard Ograh
+**Status:** approved · **Date:** 2026-10-23 · **Decision-maker:** Bernard Ograh
 
 **Builds on:** the architecture spec (`2026-10-22-event-driven-video-streaming-architecture-design.md`, §6.1–6.5, §7, §8) and ADRs 0001–0106. The phase 1 decisions are ADRs 0094–0106.
 
