@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -209,11 +210,56 @@ func TestPartitionsMoveToTheRemainingMember(t *testing.T) {
 	produceN("a")
 	require.Eventually(t, func() bool { return got.distinct() == 30 }, 60*time.Second, 50*time.Millisecond)
 
-	run(t, cfg, collect(&got))
+	c2, _ := run(t, cfg, collect(&got))
+	require.Eventually(t, func() bool {
+		c2.mu.Lock()
+		n := len(c2.workers)
+		c2.mu.Unlock()
+		return n > 0
+	}, 60*time.Second, 50*time.Millisecond)
 	stopFirst()
 	produceN("b")
 
 	require.Eventually(t, func() bool { return got.distinct() == 60 }, 90*time.Second, 50*time.Millisecond)
+	time.Sleep(2 * time.Second)
+	require.Len(t, got.snapshot(), 60, "a record was processed twice: a partition moved before its offsets were committed")
+}
+
+func TestAStoppedWorkerProcessesNoFurtherRecords(t *testing.T) {
+	var calls atomic.Int32
+	release := make(chan struct{})
+	h := func(_ context.Context, _ *kgo.Record) error {
+		if calls.Add(1) == 1 {
+			<-release
+		}
+		return nil
+	}
+	cfg := DefaultConfig("g1", "orders.v1")
+	cfg.ClientOptions = []kgo.Opt{kgo.SeedBrokers("localhost:1")}
+	c, err := New(cfg, h, nil)
+	require.NoError(t, err)
+	t.Cleanup(c.client.Close)
+
+	c.mu.Lock()
+	w := c.startWorker(topicPartition{"orders.v1", 0})
+	c.mu.Unlock()
+	recs := make([]*kgo.Record, 5)
+	for i := range recs {
+		recs[i] = &kgo.Record{Topic: "orders.v1"}
+	}
+	w.enqueue(recs)
+
+	require.Eventually(t, func() bool { return calls.Load() == 1 }, 5*time.Second, 5*time.Millisecond)
+	stopped := make(chan struct{})
+	go func() { c.stopWorkers(nil); close(stopped) }()
+	time.Sleep(50 * time.Millisecond)
+	close(release)
+	select {
+	case <-stopped:
+	case <-time.After(5 * time.Second):
+		t.Fatal("stopWorkers did not return")
+	}
+	require.EqualValues(t, 1, calls.Load())
 }
 
 func TestNewValidatesTheConfig(t *testing.T) {

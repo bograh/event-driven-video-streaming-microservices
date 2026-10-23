@@ -29,6 +29,7 @@ import (
 //
 // ctx carries the record's trace context and is cancelled when the partition is revoked or the
 // consumer stops.
+// Handlers must honour ctx: a revoke waits for the current call to return.
 type Handler func(ctx context.Context, r *kgo.Record) error
 
 // RetryConfig holds the consumer's retry settings (ADR-0086).

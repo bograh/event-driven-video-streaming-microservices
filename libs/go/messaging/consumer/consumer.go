@@ -233,6 +233,9 @@ func (w *worker) enqueue(recs []*kgo.Record) {
 // next returns the next batch, resuming the partition once the queue has drained.
 func (w *worker) next() ([]*kgo.Record, bool) {
 	for {
+		if w.ctx.Err() != nil {
+			return nil, false
+		}
 		w.mu.Lock()
 		if len(w.queue) > 0 {
 			batch := w.queue[0]
@@ -261,6 +264,9 @@ func (w *worker) run() {
 			return
 		}
 		for _, r := range batch {
+			if w.ctx.Err() != nil {
+				return
+			}
 			if !w.c.proc.process(w.ctx, r) {
 				return
 			}
