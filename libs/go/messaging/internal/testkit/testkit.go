@@ -29,6 +29,16 @@ const (
 	kafkaStart    = "/tmp/testcontainers_start.sh"
 )
 
+// go test runs every package's test binary under one parent process, so they share a testcontainers
+// session and its reaper (Ryuk). When one package finishes, the reaper removes the session's containers
+// shortly afterwards, including those the next package has just started. Main terminates what each
+// package starts, so the reaper is off unless TESTCONTAINERS_RYUK_DISABLED is set explicitly.
+func init() {
+	if _, ok := os.LookupEnv("TESTCONTAINERS_RYUK_DISABLED"); !ok {
+		_ = os.Setenv("TESTCONTAINERS_RYUK_DISABLED", "true")
+	}
+}
+
 var (
 	mu      sync.Mutex
 	pg      *postgres.PostgresContainer
