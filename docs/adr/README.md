@@ -97,3 +97,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0090](0090-go-consumer-commit-marked-offsets.md) | Go consumers mark records after processing and auto-commit the marks | accepted |
 | [0091](0091-go-library-mirrors-java-outbox-inbox.md) | The Go messaging library implements the same outbox and inbox as the Java library | accepted |
 | [0092](0092-pgx-and-goose-for-go-services.md) | pgx v5 and goose for Postgres access and migrations in the Go services | accepted |
+| [0093](0093-dlt-metadata-text-headers.md) | Dead-lettered records carry project-defined text headers in both languages | accepted |
