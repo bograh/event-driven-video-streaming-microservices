@@ -93,3 +93,7 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0086](0086-messaging-default-timings.md) | Default timing values for messaging plumbing | accepted |
 | [0087](0087-flyway-for-spring-migrations.md) | Flyway manages schema migrations in the Spring services; the messaging library migrates its own tables separately | accepted |
 | [0088](0088-messaging-library-hardening.md) | Messaging library hardening: bounded producer blocking, Boot producer settings, migration order, purge start | accepted |
+| [0089](0089-go-consumer-goroutine-per-partition.md) | Go consumers process each assigned partition in its own goroutine | accepted |
+| [0090](0090-go-consumer-commit-marked-offsets.md) | Go consumers mark records after processing and auto-commit the marks | accepted |
+| [0091](0091-go-library-mirrors-java-outbox-inbox.md) | The Go messaging library implements the same outbox and inbox as the Java library | accepted |
+| [0092](0092-pgx-and-goose-for-go-services.md) | pgx v5 and goose for Postgres access and migrations in the Go services | accepted |
