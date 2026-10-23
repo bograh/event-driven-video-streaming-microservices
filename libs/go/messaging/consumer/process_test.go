@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/breaker"
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/event"
@@ -111,6 +112,17 @@ func TestExhaustedRetriesGoToTheGroupDLTWithMetadata(t *testing.T) {
 	require.Equal(t, "db timeout", header(d, event.HeaderDLTErrorMessage))
 	require.Equal(t, "5", header(d, event.HeaderDLTAttempts))
 	require.Equal(t, "2026-10-23T09:00:00Z", header(d, event.HeaderDLTFailedAt))
+}
+
+func TestInvalidUTF8InAnErrorMessageIsSanitised(t *testing.T) {
+	dlt := &fakeDLT{}
+	h, _ := scripted(event.Permanent(errors.New("bad\xff")))
+	p, _ := newProcessor(h, dlt)
+
+	require.True(t, p.process(ctx, record()))
+	msg := header(dlt.records[0], event.HeaderDLTErrorMessage)
+	require.True(t, utf8.ValidString(msg))
+	require.Equal(t, "bad", msg)
 }
 
 func TestPermanentFailuresSkipRetries(t *testing.T) {

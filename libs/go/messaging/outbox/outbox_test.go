@@ -41,11 +41,12 @@ func countRows(t *testing.T, pool *pgxpool.Pool) (n int) {
 func TestEventsArePublishedRightAfterCommit(t *testing.T) {
 	pool := newDB(t)
 	topic := testkit.Topic(t, "outbox")
-	o := New(pool, producerClient(t), "video", quietConfig(), nil)
+	o, err := New(pool, producerClient(t), "video", quietConfig(), nil)
+	require.NoError(t, err)
 	runInBackground(t, o)
 
 	var eventID uuid.UUID
-	err := o.InTx(ctx, func(ctx context.Context, tx *Tx) error {
+	err = o.InTx(ctx, func(ctx context.Context, tx *Tx) error {
 		if _, err := tx.Exec(ctx, "create table videos (id text primary key)"); err != nil {
 			return err
 		}
@@ -69,10 +70,11 @@ func TestEventsArePublishedRightAfterCommit(t *testing.T) {
 
 func TestAFailedTransactionLeavesNoEvent(t *testing.T) {
 	pool := newDB(t)
-	o := New(pool, producerClient(t), "video", quietConfig(), nil)
+	o, err := New(pool, producerClient(t), "video", quietConfig(), nil)
+	require.NoError(t, err)
 	boom := errors.New("boom")
 
-	err := o.InTx(ctx, func(ctx context.Context, tx *Tx) error {
+	err = o.InTx(ctx, func(ctx context.Context, tx *Tx) error {
 		if _, err := tx.Append(ctx, "any.topic", "video-1", wrapperspb.String("x")); err != nil {
 			return err
 		}
@@ -85,7 +87,8 @@ func TestAFailedTransactionLeavesNoEvent(t *testing.T) {
 
 func TestAPanicInTheTransactionRollsBack(t *testing.T) {
 	pool := newDB(t)
-	o := New(pool, producerClient(t), "video", quietConfig(), nil)
+	o, err := New(pool, producerClient(t), "video", quietConfig(), nil)
+	require.NoError(t, err)
 
 	require.Panics(t, func() {
 		_ = o.InTx(ctx, func(ctx context.Context, tx *Tx) error {
@@ -109,7 +112,8 @@ func TestAppendStoresTheCurrentTraceContext(t *testing.T) {
 	spanCtx := trace.ContextWithSpanContext(ctx, trace.NewSpanContext(trace.SpanContextConfig{
 		TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled}))
 	pool := newDB(t)
-	o := New(pool, producerClient(t), "video", quietConfig(), nil)
+	o, err := New(pool, producerClient(t), "video", quietConfig(), nil)
+	require.NoError(t, err)
 
 	require.NoError(t, o.InTx(spanCtx, func(ctx context.Context, tx *Tx) error {
 		_, err := tx.Append(ctx, "any.topic", "video-1", wrapperspb.String("x"))
@@ -119,4 +123,22 @@ func TestAppendStoresTheCurrentTraceContext(t *testing.T) {
 	var traceparent string
 	require.NoError(t, pool.QueryRow(ctx, "select traceparent from outbox_events").Scan(&traceparent))
 	require.Equal(t, "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", traceparent)
+}
+
+func TestNewRejectsInvalidConfig(t *testing.T) {
+	for name, mutate := range map[string]func(*Config){
+		"BatchSize":        func(c *Config) { c.BatchSize = 0 },
+		"PublisherWorkers": func(c *Config) { c.PublisherWorkers = 0 },
+		"QueueCapacity":    func(c *Config) { c.QueueCapacity = -1 },
+		"SweepInterval":    func(c *Config) { c.SweepInterval = 0 },
+		"PurgeInterval":    func(c *Config) { c.PurgeInterval = 0 },
+		"AckTimeout":       func(c *Config) { c.AckTimeout = 0 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg := DefaultConfig()
+			mutate(&cfg)
+			_, err := New(nil, nil, "video", cfg, nil)
+			require.ErrorContains(t, err, "outbox: "+name+" must be")
+		})
+	}
 }

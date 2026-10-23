@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync"
 	"time"
@@ -55,7 +56,10 @@ type Outbox struct {
 
 // New builds the outbox. client must be built with producer.Options; producerName is the value of the
 // producer header (the deployable's name). Call Run for the life of the service.
-func New(pool *pgxpool.Pool, client *kgo.Client, producerName string, cfg Config, log *slog.Logger) *Outbox {
+func New(pool *pgxpool.Pool, client *kgo.Client, producerName string, cfg Config, log *slog.Logger) (*Outbox, error) {
+	if err := cfg.validate(); err != nil {
+		return nil, err
+	}
 	if log == nil {
 		log = slog.Default()
 	}
@@ -67,10 +71,32 @@ func New(pool *pgxpool.Pool, client *kgo.Client, producerName string, cfg Config
 		relay:      relay,
 		dispatcher: NewDispatcher(relay, cfg.PublisherWorkers, cfg.QueueCapacity, log),
 		now:        time.Now,
+	}, nil
+}
+
+func (c Config) validate() error {
+	for _, f := range []struct {
+		name string
+		bad  bool
+		got  any
+		want string
+	}{
+		{"BatchSize", c.BatchSize <= 0, c.BatchSize, "> 0"},
+		{"PublisherWorkers", c.PublisherWorkers <= 0, c.PublisherWorkers, "> 0"},
+		{"QueueCapacity", c.QueueCapacity < 0, c.QueueCapacity, ">= 0"},
+		{"SweepInterval", c.SweepInterval <= 0, c.SweepInterval, "> 0"},
+		{"PurgeInterval", c.PurgeInterval <= 0, c.PurgeInterval, "> 0"},
+		{"AckTimeout", c.AckTimeout <= 0, c.AckTimeout, "> 0"},
+	} {
+		if f.bad {
+			return fmt.Errorf("outbox: %s must be %s but was %v", f.name, f.want, f.got)
+		}
 	}
+	return nil
 }
 
 // Tx is the caller's transaction. Change state with its pgx.Tx methods and record events with Append.
+// fn must not Commit or Rollback the transaction itself, because InTx does.
 type Tx struct {
 	pgx.Tx
 	o   *Outbox

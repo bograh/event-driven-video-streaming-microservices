@@ -141,9 +141,9 @@ func (p *processor) deadLetterRecord(r *kgo.Record, cause error, attempts int) *
 			headers = append(headers, h)
 		}
 	}
-	msg := cause.Error()
+	msg := strings.ToValidUTF8(cause.Error(), "")
 	if len(msg) > maxErrorMessageBytes {
-		msg = strings.ToValidUTF8(msg[:maxErrorMessageBytes], "")
+		msg = strings.ToValidUTF8(msg[:maxErrorMessageBytes], "") // the cut may split a rune
 	}
 	add := func(key, value string) { headers = append(headers, kgo.RecordHeader{Key: key, Value: []byte(value)}) }
 	add(event.HeaderDLTOriginalTopic, r.Topic)

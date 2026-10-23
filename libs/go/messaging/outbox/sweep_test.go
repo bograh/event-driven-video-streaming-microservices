@@ -16,7 +16,8 @@ func TestTheSweeperPublishesRowsTheDispatcherMissed(t *testing.T) {
 	cfg := quietConfig()
 	cfg.SweepInterval = 100 * time.Millisecond
 	cfg.GracePeriod = 0
-	o := New(pool, producerClient(t), "video", cfg, nil)
+	o, err := New(pool, producerClient(t), "video", cfg, nil)
+	require.NoError(t, err)
 	id := insertRow(t, pool, newRow(topic, "video-1")) // written but never dispatched
 
 	runInBackground(t, o)
@@ -26,11 +27,12 @@ func TestTheSweeperPublishesRowsTheDispatcherMissed(t *testing.T) {
 
 func TestPurgeDeletesOnlyOldSentRows(t *testing.T) {
 	pool := newDB(t)
-	o := New(pool, producerClient(t), "video", quietConfig(), nil)
+	o, err := New(pool, producerClient(t), "video", quietConfig(), nil)
+	require.NoError(t, err)
 	oldSent := insertRow(t, pool, newRow("t", "a"))
 	newSent := insertRow(t, pool, newRow("t", "b"))
 	oldUnsent := insertRow(t, pool, newRow("t", "c"))
-	_, err := pool.Exec(ctx, `update outbox_events set sent_at = now() - interval '4 days' where id = $1`, oldSent)
+	_, err = pool.Exec(ctx, `update outbox_events set sent_at = now() - interval '4 days' where id = $1`, oldSent)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `update outbox_events set sent_at = now() where id = $1`, newSent)
 	require.NoError(t, err)
