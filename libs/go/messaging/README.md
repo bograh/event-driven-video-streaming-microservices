@@ -50,13 +50,18 @@ c.PauseWhileOpen(storageBreaker)
 c.Run(ctx) // blocks until ctx is done, then commits and leaves the group
 ```
 
-A handler parses the Protobuf value itself. A parse error is permanent:
+A handler parses the Protobuf value itself. A parse error is permanent. A consumer of a compacted state
+topic must check `event.IsTombstone(r)` before parsing: a nil value means the entity was deleted, and
+`proto.Unmarshal(nil, …)` silently yields an empty message.
 
 ```go
 func handle(ctx context.Context, r *kgo.Record) error {
 	meta, err := event.ParseMetadata(r)
 	if err != nil {
 		return err // permanent
+	}
+	if event.IsTombstone(r) {
+		return deleteVideo(ctx, string(r.Key)) // the entity was deleted; there is no value to parse
 	}
 	var msg videov1.VideoUploaded
 	if err := proto.Unmarshal(r.Value, &msg); err != nil {

@@ -89,3 +89,9 @@ func TestANilValueRecordMayOmitEventType(t *testing.T) {
 	_, err = ParseMetadata(r)
 	require.True(t, IsPermanent(err), "a record with a value still needs event-type")
 }
+
+func TestIsTombstoneIsTrueOnlyForANilValue(t *testing.T) {
+	require.True(t, IsTombstone(&kgo.Record{Value: nil}))
+	require.False(t, IsTombstone(&kgo.Record{Value: []byte{}}))
+	require.False(t, IsTombstone(&kgo.Record{Value: []byte{1}}))
+}
