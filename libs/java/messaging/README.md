@@ -62,6 +62,14 @@ Spring Kafka cannot inject a
 `CircuitBreaker` as an extra `@KafkaListener` method argument, so inject it into the bean that owns the
 listener and wrap the dependency call with it.
 
+### Dead-letter headers
+
+A dead-lettered record keeps its key, value and headers and gains UTF-8 text headers shared with the Go
+library (ADR-0093): `dlt-original-topic`, `dlt-original-partition`, `dlt-original-offset`,
+`dlt-consumer-group`, `dlt-error-class`, `dlt-error-message` (at most 4,000 bytes), `dlt-attempts`
+(1 for a permanent failure, otherwise `max-attempts`) and `dlt-failed-at`. Spring's `kafka_dlt-*`
+headers are not written. Constants are in `DeadLetterHeaders`.
+
 ## Schema
 
 The library migrates its own tables (`outbox_events`, `processed_events`) from

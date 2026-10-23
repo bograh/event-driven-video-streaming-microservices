@@ -3,7 +3,11 @@ package com.bograh.streaming.messaging.consumer;
 import com.bograh.streaming.messaging.MessagingProperties;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import java.time.Instant;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.header.Headers;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -22,11 +26,22 @@ public final class MessagingErrorHandlers {
           "streaming.messaging.consumer.max-attempts must be >= 1 but was " + config.maxAttempts());
     }
     DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(template, (record, ex) -> {
-      String group = KafkaUtils.getConsumerGroupId();
-      if (group == null) {
-        throw new IllegalStateException("No consumer group on the listener thread; cannot name the DLT");
-      }
+      String group = consumerGroup();
       return new TopicPartition(DeadLetterTopics.dlt(DeadLetterTopics.originalTopic(record.topic(), group), group), -1);
+    }) {
+      @Override
+      protected ProducerRecord<Object, Object> createProducerRecord(ConsumerRecord<?, ?> record,
+          TopicPartition topicPartition, Headers headers, byte[] key, byte[] value) {
+        DeadLetterHeaders.keepLastOnly(headers);
+        return super.createProducerRecord(record, topicPartition, headers, key, value);
+      }
+    };
+    // ADR-0093: the project's text headers instead of Spring's kafka_dlt-* ones.
+    recoverer.excludeHeader(DeadLetterPublishingRecoverer.HeaderNames.HeadersToAdd.values());
+    recoverer.setHeadersFunction((record, ex) -> {
+      Throwable error = DeadLetterHeaders.listenerError(ex);
+      int attempts = isPermanent(error) ? 1 : config.maxAttempts();
+      return DeadLetterHeaders.build(record, consumerGroup(), error, attempts, Instant.now());
     });
 
     ExponentialBackOff backOff = new ExponentialBackOff(config.initialInterval().toMillis(), config.multiplier());
@@ -40,6 +55,19 @@ public final class MessagingErrorHandlers {
     handler.setBackOffFunction((record, ex) ->
         causedBy(ex, CallNotPermittedException.class) ? new FixedBackOff(1000L, FixedBackOff.UNLIMITED_ATTEMPTS) : null);
     return handler;
+  }
+
+  private static String consumerGroup() {
+    String group = KafkaUtils.getConsumerGroupId();
+    if (group == null) {
+      throw new IllegalStateException("No consumer group on the listener thread; cannot name the DLT");
+    }
+    return group;
+  }
+
+  /** Mirrors the not-retryable exceptions below: dead-lettered on the first attempt. */
+  static boolean isPermanent(Throwable error) {
+    return causedBy(error, PermanentEventException.class) || causedBy(error, InvalidProtocolBufferException.class);
   }
 
   static boolean causedBy(Throwable ex, Class<? extends Throwable> type) {
