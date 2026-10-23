@@ -18,6 +18,7 @@ Build and install it locally first: `cd libs/java/messaging && ./mvnw -B install
 | Concern | API | Decisions |
 |---|---|---|
 | Publish an event | `outbox.append(topic, entityId, protoMessage)` inside the `@Transactional` method that changes state | ADR-0034, 0082 |
+| Delete an entity's state-topic record | `outbox.appendTombstone(stateTopic, entityId)` in the deleting transaction: published as a null-value record (no `event-type` header) | ADR-0065 |
 | Immediate async publish after commit; sweeper backstop; 3-day purge | automatic | ADR-0081, 0084 |
 | Record headers (`event-id`, `event-type`, `occurred-at`, `producer`, `traceparent`) | automatic; read with `EventMetadata.from(record)` | ADR-0076, 0068 |
 | Idempotent DB side effects | `if (inbox.firstDelivery(group, metadata.eventId())) { …effect… }` in one transaction | ADR-0035, 0085 |

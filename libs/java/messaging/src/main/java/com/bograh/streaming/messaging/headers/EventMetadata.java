@@ -8,21 +8,30 @@ import java.time.format.DateTimeParseException;
 import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
+import org.jspecify.annotations.Nullable;
 
-/** Event metadata carried in record headers (ADR-0076). */
-public record EventMetadata(UUID eventId, String eventType, Instant occurredAt, String producer) {
+/**
+ * Event metadata carried in record headers (ADR-0076). {@code eventType} is null only for null-value
+ * records (tombstones, ADR-0065).
+ */
+public record EventMetadata(UUID eventId, @Nullable String eventType, Instant occurredAt, String producer) {
 
   /** Reads the metadata; missing or malformed headers are permanent failures. */
   public static EventMetadata from(ConsumerRecord<?, ?> record) {
     try {
       return new EventMetadata(
           UUID.fromString(required(record, EventHeaders.EVENT_ID)),
-          required(record, EventHeaders.EVENT_TYPE),
+          record.value() != null ? required(record, EventHeaders.EVENT_TYPE) : optional(record, EventHeaders.EVENT_TYPE),
           Instant.parse(required(record, EventHeaders.OCCURRED_AT)),
           required(record, EventHeaders.PRODUCER));
     } catch (IllegalArgumentException | DateTimeParseException e) {
       throw new PermanentEventException("Malformed event headers on " + record.topic() + ": " + e.getMessage(), e);
     }
+  }
+
+  private static @Nullable String optional(ConsumerRecord<?, ?> record, String name) {
+    Header header = record.headers().lastHeader(name);
+    return header == null || header.value() == null ? null : new String(header.value(), UTF_8);
   }
 
   private static String required(ConsumerRecord<?, ?> record, String name) {

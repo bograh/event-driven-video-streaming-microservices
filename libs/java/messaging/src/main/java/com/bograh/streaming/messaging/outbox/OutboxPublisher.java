@@ -81,7 +81,7 @@ public class OutboxPublisher {
     try {
       RecordHeaders headers = new RecordHeaders();
       headers.add(EventHeaders.EVENT_ID, row.eventId().toString().getBytes(UTF_8));
-      headers.add(EventHeaders.EVENT_TYPE, row.eventType().getBytes(UTF_8));
+      if (row.eventType() != null) headers.add(EventHeaders.EVENT_TYPE, row.eventType().getBytes(UTF_8));
       headers.add(EventHeaders.OCCURRED_AT, row.occurredAt().toString().getBytes(UTF_8));
       headers.add(EventHeaders.PRODUCER, producerName.getBytes(UTF_8));
       if (row.traceparent() != null) headers.add(EventHeaders.TRACEPARENT, row.traceparent().getBytes(UTF_8));
