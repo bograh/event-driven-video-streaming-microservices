@@ -46,7 +46,7 @@ The Java task uses the existing Java 25 and Spring Kafka 4.1.2 stack.
   - Module path `github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging`, in `libs/go/messaging`.
   - Technical plumbing only, with no business logic.
 - **Kafka client** (ADR-0037, ADR-0033): franz-go only. Producers use `kgo.StickyKeyPartitioner(nil)` (murmur2, matching Java; see `tests/partitioning`).
-- **Producer** (ADR-0083): idempotent (franz-go's default; never `DisableIdempotentWrite`), `kgo.RequiredAcks(kgo.AllISRAcks())`, at most 5 in-flight requests per broker, zstd compression, delivery timeout 30 s, request timeout 10 s, no transactions.
+- **Producer** (ADR-0083): idempotent (franz-go's default; never `DisableIdempotentWrite`), `kgo.RequiredAcks(kgo.AllISRAcks())`, in-flight requests left to franz-go (it rejects `MaxProduceRequestsInflightPerBroker` other than 1 while idempotent, and stays within ADR-0083's 5), zstd compression, delivery timeout 30 s, request timeout 10 s, no transactions.
 - **Record headers** (ADR-0076, ADR-0068):
   - `event-id` is a UUID assigned when the outbox row is written.
   - `event-type` is the Protobuf full message name.
@@ -1111,7 +1111,6 @@ func DefaultConfig() Config {
 func Options(cfg Config) []kgo.Opt {
 	return []kgo.Opt{
 		kgo.RequiredAcks(kgo.AllISRAcks()),
-		kgo.MaxProduceRequestsInflightPerBroker(5),
 		kgo.ProducerBatchCompression(kgo.ZstdCompression()),
 		kgo.RecordDeliveryTimeout(cfg.DeliveryTimeout),
 		kgo.ProduceRequestTimeout(cfg.RequestTimeout),
