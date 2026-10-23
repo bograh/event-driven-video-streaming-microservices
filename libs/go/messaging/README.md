@@ -38,7 +38,7 @@ if err := schema.Migrate(ctx, pool); err != nil { … }
 otel.SetTextMapPropagator(propagation.TraceContext{}) // or the OTel SDK setup; needed for traceparent
 
 client, _ := kgo.NewClient(append(producer.Options(producer.DefaultConfig()), kgo.SeedBrokers(brokers...))...)
-ob := outbox.New(pool, client, "transcoder", outbox.DefaultConfig(), log)
+ob, _ := outbox.New(pool, client, "transcoder", outbox.DefaultConfig(), log)
 go ob.Run(ctx)
 go inbox.RunPurger(ctx, pool, inbox.DefaultConfig(), log)
 
@@ -61,7 +61,13 @@ func handle(ctx context.Context, r *kgo.Record) error {
 	if err := proto.Unmarshal(r.Value, &msg); err != nil {
 		return err // permanent
 	}
-	return storageBreaker.Run(ctx, func(ctx context.Context) error { … })
+	return ob.InTx(ctx, func(ctx context.Context, tx *outbox.Tx) error {
+		first, err := inbox.FirstDelivery(ctx, tx, "transcoder", meta.EventID)
+		if err != nil || !first {
+			return err // a redelivery changes nothing
+		}
+		return storageBreaker.Run(ctx, func(ctx context.Context) error { … })
+	})
 }
 ```
 
@@ -95,4 +101,4 @@ func handle(ctx context.Context, r *kgo.Record) error {
 
 ## Tests
 
-`go test -race ./...` starts Postgres 18 and Kafka 4.4 containers, so it needs Docker.
+`go test -race ./...` starts Postgres 18 and Kafka 4.4 containers, so it needs Docker. CI runs `go test -race -count=1 -p 1 ./...` because each package starts its own containers.

@@ -22,6 +22,8 @@ const HistoryTable = "goose_db_version_messaging"
 
 // Migrate applies the library's migrations. Services run their own migrations first (ADR-0088).
 // A Postgres advisory lock serialises instances that start at the same time.
+// It needs 2 pool connections at once (the advisory-lock session and the migration), so a pool with
+// MaxConns=1 deadlocks.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	db := stdlib.OpenDBFromPool(pool) // closing it does not close the pool
 	defer db.Close()
