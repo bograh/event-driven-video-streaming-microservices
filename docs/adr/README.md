@@ -84,3 +84,12 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0077](0077-storage-layout.md) | Storage layout: an `uploads` bucket and a `media` bucket with per-deployable sub-prefixes | accepted |
 | [0078](0078-topic-provisioning-and-local-kafka-defaults.md) | Topics are declared in a manifest and provisioned explicitly; local Kafka defaults | accepted |
 | [0079](0079-contract-code-generation.md) | Contract code generation: committed Go code via `buf generate`; Java generated at build time | accepted |
+| [0080](0080-spring-for-apache-kafka.md) | Spring for Apache Kafka is the Kafka client for the Spring services | accepted |
+| [0081](0081-outbox-sweeper-skip-locked.md) | Outbox sweepers claim rows with `FOR UPDATE SKIP LOCKED` | accepted |
+| [0082](0082-respond-after-commit-publish-async.md) | HTTP responses return after the database commit; outbox rows are published asynchronously | accepted |
+| [0083](0083-idempotent-producer-acks-all.md) | Producers are idempotent with `acks=all`; no Kafka transactions | accepted |
+| [0084](0084-outbox-retention-purge.md) | Sent outbox rows are kept for a retention period, then purged | accepted |
+| [0085](0085-inbox-schema-and-retention.md) | Inbox keyed by consumer group and event ID, kept longer than DLT retention | accepted |
+| [0086](0086-messaging-default-timings.md) | Default timing values for messaging plumbing | accepted |
+| [0087](0087-flyway-for-spring-migrations.md) | Flyway manages schema migrations in the Spring services; the messaging library migrates its own tables separately | accepted |
+| [0088](0088-messaging-library-hardening.md) | Messaging library hardening: bounded producer blocking, Boot producer settings, migration order, purge start | accepted |
