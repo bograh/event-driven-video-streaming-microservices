@@ -1,10 +1,12 @@
 package com.bograh.streaming.messaging.consumer;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bograh.streaming.messaging.outbox.OutboxRelayTest;
 import com.bograh.streaming.messaging.testsupport.Containers;
 import com.bograh.streaming.messaging.testsupport.TestApplication;
+import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -52,6 +54,11 @@ class ErrorHandlingTest {
     messagingKafkaTemplate.send(topic, key, new byte[] {1}).join();
   }
 
+  private static String header(ConsumerRecord<?, ?> record, String name) {
+    var h = record.headers().lastHeader(name);
+    return h == null ? null : new String(h.value(), UTF_8);
+  }
+
   private static ConsumerRecord<String, byte[]> onlyDltRecordFor(String key) {
     return OutboxRelayTest.readAll(TOPIC + "." + GROUP + ".dlt", 10).stream()
         .filter(r -> key.equals(r.key())).findFirst().orElseThrow();
@@ -73,7 +80,14 @@ class ErrorHandlingTest {
     awaitAttempts("permanent-1", 1);
 
     var dlt = onlyDltRecordFor("permanent-1");
-    assertThat(dlt.headers().lastHeader("kafka_dlt-original-topic")).isNotNull();
+    assertThat(header(dlt, DeadLetterHeaders.ORIGINAL_TOPIC)).isEqualTo(TOPIC);
+    assertThat(header(dlt, DeadLetterHeaders.ORIGINAL_OFFSET)).matches("\\d+");
+    assertThat(header(dlt, DeadLetterHeaders.CONSUMER_GROUP)).isEqualTo(GROUP);
+    assertThat(header(dlt, DeadLetterHeaders.ERROR_CLASS)).isEqualTo(PermanentEventException.class.getName());
+    assertThat(header(dlt, DeadLetterHeaders.ERROR_MESSAGE)).isEqualTo("bad payload");
+    assertThat(header(dlt, DeadLetterHeaders.ATTEMPTS)).isEqualTo("1");
+    assertThat(Instant.parse(header(dlt, DeadLetterHeaders.FAILED_AT))).isBefore(Instant.now().plusSeconds(1));
+    assertThat(dlt.headers().lastHeader("kafka_dlt-original-topic")).isNull();
     Thread.sleep(500);
     assertThat(ATTEMPTS.get("permanent-1").get()).isEqualTo(1);
   }
@@ -84,6 +98,9 @@ class ErrorHandlingTest {
     awaitAttempts("transient-1", 5);
 
     assertThat(onlyDltRecordFor("transient-1").key()).isEqualTo("transient-1");
+    var dlt = onlyDltRecordFor("transient-1");
+    assertThat(header(dlt, DeadLetterHeaders.ATTEMPTS)).isEqualTo("5");
+    assertThat(header(dlt, DeadLetterHeaders.ERROR_CLASS)).isEqualTo("java.lang.IllegalStateException");
     Thread.sleep(500);
     assertThat(ATTEMPTS.get("transient-1").get()).isEqualTo(5);
   }
@@ -103,7 +120,8 @@ class ErrorHandlingTest {
     send(TOPIC + "." + GROUP + ".redrive", "permanent-redrive");
     awaitAttempts("permanent-redrive", 1);
 
-    assertThat(onlyDltRecordFor("permanent-redrive")).isNotNull();
+    assertThat(header(onlyDltRecordFor("permanent-redrive"), DeadLetterHeaders.ORIGINAL_TOPIC))
+        .isEqualTo(TOPIC + "." + GROUP + ".redrive");
     assertThat(OutboxRelayTest.readAll(TOPIC + "." + GROUP + ".redrive." + GROUP + ".dlt", 1)).isEmpty();
   }
 }
