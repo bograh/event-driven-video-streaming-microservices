@@ -252,7 +252,7 @@ func TestAStoppedWorkerProcessesNoFurtherRecords(t *testing.T) {
 	require.Eventually(t, func() bool { return calls.Load() == 1 }, 5*time.Second, 5*time.Millisecond)
 	stopped := make(chan struct{})
 	go func() { c.stopWorkers(nil); close(stopped) }()
-	time.Sleep(50 * time.Millisecond)
+	<-w.ctx.Done() // the stop has cancelled the worker
 	close(release)
 	select {
 	case <-stopped:
