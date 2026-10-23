@@ -29,16 +29,19 @@ class MessagingSchemaMigratorTest {
         where table_schema = 'public' order by table_name""").query(String.class).list();
 
     assertThat(tables).contains("outbox_events", "processed_events", "flyway_schema_history_messaging");
-    assertThat(tables).doesNotContain("flyway_schema_history");
+    // Not asserting on "flyway_schema_history": with Boot's Flyway on the test classpath the
+    // service's own history table legitimately exists; only the library's tables are checked.
   }
 
   @Test
   void runningAgainIsANoOp() {
+    // Counted before and after: a non-empty schema also gets a version 0 baseline row.
+    String count = "select count(*) from flyway_schema_history_messaging where success";
+    Integer before = JdbcClient.create(dataSource).sql(count).query(Integer.class).single();
+
     new MessagingSchemaMigrator(dataSource).afterPropertiesSet();
 
-    Integer applied = JdbcClient.create(dataSource)
-        .sql("select count(*) from flyway_schema_history_messaging where success")
-        .query(Integer.class).single();
-    assertThat(applied).isEqualTo(1);
+    Integer after = JdbcClient.create(dataSource).sql(count).query(Integer.class).single();
+    assertThat(after).isEqualTo(before);
   }
 }

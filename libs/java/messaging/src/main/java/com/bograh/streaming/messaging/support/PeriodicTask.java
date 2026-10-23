@@ -15,12 +15,19 @@ public class PeriodicTask implements SmartLifecycle {
 
   private final String name;
   private final Duration interval;
+  private final Duration initialDelay;
   private final Runnable action;
   private volatile ScheduledExecutorService scheduler;
 
+  /** First run happens one {@code interval} after start. */
   public PeriodicTask(String name, Duration interval, Runnable action) {
+    this(name, interval, interval, action);
+  }
+
+  public PeriodicTask(String name, Duration interval, Duration initialDelay, Runnable action) {
     this.name = name;
     this.interval = interval;
+    this.initialDelay = initialDelay;
     this.action = action;
   }
 
@@ -37,7 +44,7 @@ public class PeriodicTask implements SmartLifecycle {
       } catch (RuntimeException e) {
         log.warn("{} failed; will retry next interval", name, e);
       }
-    }, interval.toMillis(), interval.toMillis(), TimeUnit.MILLISECONDS);
+    }, initialDelay.toMillis(), interval.toMillis(), TimeUnit.MILLISECONDS);
   }
 
   @Override

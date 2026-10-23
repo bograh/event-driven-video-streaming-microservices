@@ -10,6 +10,11 @@ public final class CircuitBreakerPartitionPauser {
   private CircuitBreakerPartitionPauser() {}
 
   public static void bind(CircuitBreaker breaker, KafkaListenerEndpointRegistry registry, String... listenerIds) {
+    if (!breaker.getCircuitBreakerConfig().isAutomaticTransitionFromOpenToHalfOpenEnabled()) {
+      throw new IllegalArgumentException("Circuit breaker '" + breaker.getName()
+          + "' must have automatic open-to-half-open transition enabled: a paused container makes no"
+          + " trial calls, so it would never resume");
+    }
     breaker.getEventPublisher().onStateTransition(event -> {
       CircuitBreaker.State to = event.getStateTransition().getToState();
       boolean pause = to == CircuitBreaker.State.OPEN || to == CircuitBreaker.State.FORCED_OPEN;
@@ -21,5 +26,12 @@ public final class CircuitBreakerPartitionPauser {
         else if (resume) container.resume();
       }
     });
+    CircuitBreaker.State current = breaker.getState();
+    if (current == CircuitBreaker.State.OPEN || current == CircuitBreaker.State.FORCED_OPEN) {
+      for (String id : listenerIds) {
+        MessageListenerContainer container = registry.getListenerContainer(id);
+        if (container != null) container.pause();
+      }
+    }
   }
 }

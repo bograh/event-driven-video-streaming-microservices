@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.header.internals.RecordHeaders;
@@ -30,28 +31,50 @@ public class OutboxPublisher {
     this.ackTimeout = ackTimeout;
   }
 
-  /** Publishes the rows and returns the ids Kafka acknowledged; failures are logged and omitted. */
+  /**
+   * Publishes the rows and returns the ids Kafka acknowledged. After the first send or acknowledgement
+   * failure no further rows are sent or awaited; they stay unsent for a later sweep (ADR-0088).
+   */
   public List<Long> publish(List<OutboxRow> rows) {
     List<CompletableFuture<SendResult<String, byte[]>>> futures = new ArrayList<>(rows.size());
+    Throwable failure = null;
     for (OutboxRow row : rows) {
-      futures.add(send(row));
+      CompletableFuture<SendResult<String, byte[]>> future = send(row);
+      if (future.isCompletedExceptionally()) {
+        failure = failureOf(future);
+        break;
+      }
+      futures.add(future);
     }
     List<Long> acknowledged = new ArrayList<>(rows.size());
-    for (int i = 0; i < rows.size(); i++) {
-      OutboxRow row = rows.get(i);
+    for (int i = 0; i < futures.size(); i++) {
       try {
         futures.get(i).get(ackTimeout.toMillis(), TimeUnit.MILLISECONDS);
-        acknowledged.add(row.id());
+        acknowledged.add(rows.get(i).id());
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
-        log.warn("Interrupted while publishing outbox row {}", row.id());
-        break;
+        log.warn("Interrupted while publishing an outbox batch; {} of {} rows acknowledged",
+            acknowledged.size(), rows.size());
+        return acknowledged;
       } catch (Exception e) {
-        log.warn("Publishing outbox row {} (event {}) to {} failed; it stays unsent",
-            row.id(), row.eventId(), row.topic(), e);
+        failure = e;
+        break;
       }
     }
+    if (failure != null) {
+      log.warn("Outbox batch stopped after {} of {} rows acknowledged; the rest stay unsent: {}",
+          acknowledged.size(), rows.size(), String.valueOf(failure));
+    }
     return acknowledged;
+  }
+
+  private static Throwable failureOf(CompletableFuture<?> future) {
+    try {
+      future.join();
+      return new IllegalStateException("unexpected success");
+    } catch (CompletionException e) {
+      return e.getCause() != null ? e.getCause() : e;
+    }
   }
 
   private CompletableFuture<SendResult<String, byte[]>> send(OutboxRow row) {

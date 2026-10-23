@@ -22,6 +22,8 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import com.bograh.streaming.messaging.consumer.MessagingErrorHandlers;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.core.env.Environment;
 import org.springframework.kafka.listener.CommonErrorHandler;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
@@ -43,6 +45,24 @@ import org.springframework.jdbc.core.simple.JdbcClient;
     "org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration"})
 @EnableConfigurationProperties(MessagingProperties.class)
 public class MessagingAutoConfiguration {
+
+  private static final String SERVICE_FLYWAY_BEAN = "flywayInitializer";
+  private static final String MIGRATOR_BEAN = "messagingSchemaMigrator";
+
+  /** Orders the library's migration after the service's Flyway when Boot's Flyway is present (ADR-0088). */
+  @Bean
+  static BeanFactoryPostProcessor messagingMigrationOrder() {
+    return beanFactory -> {
+      if (beanFactory.containsBeanDefinition(SERVICE_FLYWAY_BEAN)
+          && beanFactory.containsBeanDefinition(MIGRATOR_BEAN)) {
+        BeanDefinition migrator = beanFactory.getBeanDefinition(MIGRATOR_BEAN);
+        String[] existing = migrator.getDependsOn() == null ? new String[0] : migrator.getDependsOn();
+        String[] updated = java.util.Arrays.copyOf(existing, existing.length + 1);
+        updated[existing.length] = SERVICE_FLYWAY_BEAN;
+        migrator.setDependsOn(updated);
+      }
+    };
+  }
 
   @Bean
   public MessagingSchemaMigrator messagingSchemaMigrator(DataSource dataSource) {
@@ -73,7 +93,9 @@ public class MessagingAutoConfiguration {
 
   @Bean
   public ProducerFactory<String, byte[]> messagingProducerFactory(KafkaProperties kafka, MessagingProperties props) {
-    Map<String, Object> config = new HashMap<>();
+    // Start from Boot's spring.kafka producer settings (security, SSL, client id, extra
+    // properties); the ADR-0083 settings below are applied last so they always win (ADR-0088).
+    Map<String, Object> config = new HashMap<>(kafka.buildProducerProperties());
     config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, String.join(",", kafka.getBootstrapServers()));
     config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
     config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class);
@@ -84,6 +106,7 @@ public class MessagingAutoConfiguration {
     config.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, (int) props.producer().deliveryTimeout().toMillis());
     config.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, (int) props.producer().requestTimeout().toMillis());
     config.put(ProducerConfig.COMPRESSION_TYPE_CONFIG, "zstd");
+    config.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, 5000); // ADR-0088: bound blocking when Kafka is down
     return new DefaultKafkaProducerFactory<>(config);
   }
 

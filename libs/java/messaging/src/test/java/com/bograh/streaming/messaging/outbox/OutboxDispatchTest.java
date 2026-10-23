@@ -18,7 +18,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 // The sweeper is effectively disabled, so anything published here came from the after-commit dispatch.
-@SpringBootTest(classes = TestApplication.class, properties = "streaming.messaging.outbox.sweep-interval=1h")
+@SpringBootTest(classes = TestApplication.class)
 class OutboxDispatchTest {
 
   @DynamicPropertySource

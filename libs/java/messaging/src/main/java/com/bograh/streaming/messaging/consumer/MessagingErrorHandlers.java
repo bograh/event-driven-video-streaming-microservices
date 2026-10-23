@@ -17,6 +17,10 @@ public final class MessagingErrorHandlers {
   private MessagingErrorHandlers() {}
 
   public static DefaultErrorHandler create(KafkaTemplate<String, byte[]> template, MessagingProperties.Consumer config) {
+    if (config.maxAttempts() < 1) {
+      throw new IllegalArgumentException(
+          "streaming.messaging.consumer.max-attempts must be >= 1 but was " + config.maxAttempts());
+    }
     DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(template, (record, ex) -> {
       String group = KafkaUtils.getConsumerGroupId();
       if (group == null) {

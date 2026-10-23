@@ -19,7 +19,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(classes = TestApplication.class, properties = {
-    "streaming.messaging.outbox.sweep-interval=1h",
     "streaming.messaging.consumer.initial-interval=50ms",
     "streaming.messaging.consumer.max-interval=200ms",
     "streaming.messaging.consumer.jitter=10ms"})

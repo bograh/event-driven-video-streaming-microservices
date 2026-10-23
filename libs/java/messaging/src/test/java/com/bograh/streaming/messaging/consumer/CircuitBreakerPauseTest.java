@@ -22,7 +22,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-@SpringBootTest(classes = TestApplication.class, properties = "streaming.messaging.outbox.sweep-interval=1h")
+@SpringBootTest(classes = TestApplication.class)
 @Import(CircuitBreakerPauseTest.Setup.class)
 class CircuitBreakerPauseTest {
 
@@ -46,7 +46,7 @@ class CircuitBreakerPauseTest {
     @Bean
     static CircuitBreaker downstream() {
       return CircuitBreaker.of("downstream", CircuitBreakerConfig.from(MessagingCircuitBreakers.defaultConfig())
-          .waitDurationInOpenState(Duration.ofSeconds(2))
+          .waitDurationInOpenState(Duration.ofSeconds(10))
           .build());
     }
 

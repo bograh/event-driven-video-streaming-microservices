@@ -42,11 +42,23 @@ spring:
 Parse Protobuf in the listener (`VideoUploaded.parseFrom(record.value())`). A parse failure is a
 permanent failure.
 
+A `DataSource` is required (the outbox and inbox live in the service's database). The producer starts
+from Boot's `spring.kafka` settings (security/SSL, client id, `spring.kafka.properties.*`); the
+library's ADR-0083 settings (`acks=all`, idempotence, timeouts, zstd, `max.block.ms=5s`) are applied
+last and always win (ADR-0088).
+
+Per-key ordering is best-effort: relay retries and sweeps can reorder events, so consumers rely on a
+version guard (ADR-0034).
+
 ### Circuit breakers
 
 Build a breaker from `MessagingCircuitBreakers.defaultConfig()` and call
 `CircuitBreakerPartitionPauser.bind(breaker, registry, listenerId)`: the listener container is paused
-when the breaker opens and resumed when it goes half-open or closed. Spring Kafka cannot inject a
+when the breaker opens and resumed when it goes half-open or closed. `listenerId` is the `@KafkaListener(id = "...")` of the listener to pause, and `registry` is Spring's
+`KafkaListenerEndpointRegistry`. The breaker must have automatic open-to-half-open transition enabled
+(the default config does), otherwise `bind` throws: a paused container makes no trial calls and would
+never resume. If the breaker is already open at bind time the containers are paused immediately.
+Spring Kafka cannot inject a
 `CircuitBreaker` as an extra `@KafkaListener` method argument, so inject it into the bean that owns the
 listener and wrap the dependency call with it.
 
@@ -54,7 +66,8 @@ listener and wrap the dependency call with it.
 
 The library migrates its own tables (`outbox_events`, `processed_events`) from
 `classpath:db/messaging-migration`, tracking them in `flyway_schema_history_messaging` (ADR-0087).
-Keep service migrations in `db/migration`.
+Keep service migrations in `db/migration`. When the service uses Boot's Flyway, the library's migration
+runs after it (ADR-0088). Purge tasks first run 1 minute after startup.
 
 ## Settings (`streaming.messaging.*`, defaults from ADR-0086)
 
