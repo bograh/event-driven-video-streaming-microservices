@@ -1,0 +1,129 @@
+package outbox
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/tracing"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/twmb/franz-go/pkg/kgo"
+	"google.golang.org/protobuf/proto"
+)
+
+// Config holds the outbox settings (ADR-0086, ADR-0088).
+type Config struct {
+	SweepInterval     time.Duration // how often the sweeper runs
+	GracePeriod       time.Duration // how old an unsent row must be before the sweeper takes it
+	BatchSize         int           // rows per sweep transaction
+	PublisherWorkers  int           // dispatcher goroutines
+	QueueCapacity     int           // dispatcher queue; when full, rows wait for the sweeper
+	AckTimeout        time.Duration // longest wait for one batch's acknowledgements
+	PurgeInterval     time.Duration
+	PurgeInitialDelay time.Duration
+	Retention         time.Duration // sent rows older than this are purged
+}
+
+// DefaultConfig returns the ADR-0086 and ADR-0088 values.
+func DefaultConfig() Config {
+	return Config{
+		SweepInterval:     5 * time.Second,
+		GracePeriod:       10 * time.Second,
+		BatchSize:         100,
+		PublisherWorkers:  4,
+		QueueCapacity:     1000,
+		AckTimeout:        35 * time.Second, // the producer's 30 s delivery timeout plus a margin
+		PurgeInterval:     time.Hour,
+		PurgeInitialDelay: time.Minute,
+		Retention:         72 * time.Hour,
+	}
+}
+
+// Outbox writes events in the caller's transaction and publishes them after commit (ADR-0034, ADR-0091).
+type Outbox struct {
+	pool       *pgxpool.Pool
+	cfg        Config
+	log        *slog.Logger
+	relay      *Relay
+	dispatcher *Dispatcher
+	now        func() time.Time
+}
+
+// New builds the outbox. client must be built with producer.Options; producerName is the value of the
+// producer header (the deployable's name). Call Run for the life of the service.
+func New(pool *pgxpool.Pool, client *kgo.Client, producerName string, cfg Config, log *slog.Logger) *Outbox {
+	if log == nil {
+		log = slog.Default()
+	}
+	relay := NewRelay(pool, NewPublisher(client, producerName, cfg.AckTimeout, log))
+	return &Outbox{
+		pool:       pool,
+		cfg:        cfg,
+		log:        log,
+		relay:      relay,
+		dispatcher: NewDispatcher(relay, cfg.PublisherWorkers, cfg.QueueCapacity, log),
+		now:        time.Now,
+	}
+}
+
+// Tx is the caller's transaction. Change state with its pgx.Tx methods and record events with Append.
+type Tx struct {
+	pgx.Tx
+	o   *Outbox
+	ids []int64
+}
+
+// Append writes an event to the outbox in this transaction and returns its event ID. key is the entity
+// ID, which decides the partition (ADR-0033).
+func (t *Tx) Append(ctx context.Context, topic, key string, msg proto.Message) (uuid.UUID, error) {
+	payload, err := proto.Marshal(msg)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	traceparent, tracestate := tracing.Capture(ctx)
+	row := Row{
+		EventID:     uuid.New(),
+		Topic:       topic,
+		Key:         key,
+		EventType:   string(msg.ProtoReflect().Descriptor().FullName()),
+		Payload:     payload,
+		OccurredAt:  t.o.now().UTC(),
+		Traceparent: traceparent,
+		Tracestate:  tracestate,
+	}
+	id, err := insert(ctx, t.Tx, row)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	t.ids = append(t.ids, id)
+	return row.EventID, nil
+}
+
+// InTx runs fn in a new transaction and commits it if fn succeeds, otherwise rolls it back. After a
+// successful commit, the events appended in it are handed to the dispatcher for immediate publishing.
+// The caller can respond as soon as InTx returns (ADR-0082).
+func (o *Outbox) InTx(ctx context.Context, fn func(ctx context.Context, tx *Tx) error) error {
+	ptx, err := o.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	tx := &Tx{Tx: ptx, o: o}
+	if err := fn(ctx, tx); err != nil {
+		_ = ptx.Rollback(ctx)
+		return err
+	}
+	if err := ptx.Commit(ctx); err != nil {
+		return err
+	}
+	if len(tx.ids) > 0 {
+		o.dispatcher.Submit(tx.ids)
+	}
+	return nil
+}
+
+// Run publishes committed events until ctx is done.
+func (o *Outbox) Run(ctx context.Context) {
+	o.dispatcher.Run(ctx)
+}
