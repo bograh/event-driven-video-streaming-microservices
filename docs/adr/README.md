@@ -98,3 +98,15 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0091](0091-go-library-mirrors-java-outbox-inbox.md) | The Go messaging library implements the same outbox and inbox as the Java library | accepted |
 | [0092](0092-pgx-and-goose-for-go-services.md) | pgx v5 and goose for Postgres access and migrations in the Go services | accepted |
 | [0093](0093-dlt-metadata-text-headers.md) | Dead-lettered records carry project-defined text headers in both languages | accepted |
+| [0094](0094-failure-reason-codes.md) | Failure events carry a reason enum and a detail text | accepted |
+| [0095](0095-transcode-timeout-attempts-watchdog.md) | Transcode timeouts scale with the source duration; 3 attempts; a 2-hour watchdog | accepted |
+| [0096](0096-media-processing-tombstone-retention.md) | Media Processing keeps deletion tombstones for 35 days | accepted |
+| [0097](0097-video-lifecycle-states.md) | Video lifecycle states: AWAITING_UPLOAD, PROCESSING, READY, FAILED, EXPIRED, DELETED | accepted |
+| [0098](0098-hls-encoding-parameters.md) | HLS encoding: 6-second fMP4 segments, 2-second keyframes, a fixed bitrate ladder | accepted |
+| [0099](0099-thumbnail-format.md) | One JPEG poster thumbnail per video, taken at 10% of the duration | accepted |
+| [0100](0100-hls-test-player.md) | A dev-only HLS test player served by the gateway | accepted |
+| [0101](0101-upload-limits-and-orphan-expiry.md) | Uploads up to 2 GB in 64 MB parts; unfinished uploads expire after 24 hours | accepted |
+| [0102](0102-video-deletes-raw-upload-via-own-event.md) | Video deletes the raw upload by consuming its own VideoDeleted event | accepted |
+| [0103](0103-no-deleted-media-backstop-sweeper.md) | No periodic backstop sweeper for deleted videos' media | accepted |
+| [0104](0104-thumbnail-key-in-video-events.md) | Video's events expose the thumbnail key | accepted |
+| [0105](0105-ffmpeg-cli-one-image.md) | Media Processing runs the FFmpeg CLI and ships one image | accepted |
