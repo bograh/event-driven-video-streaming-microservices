@@ -93,6 +93,24 @@ func TestPublishStopsAtTheFirstFailure(t *testing.T) {
 	require.Less(t, time.Since(start), 15*time.Second)
 }
 
+// ADR-0088: only the acknowledged prefix is marked sent; rows after the first failure stay unsent.
+func TestRelayMarksOnlyTheAcknowledgedPrefixAsSent(t *testing.T) {
+	pool := newDB(t)
+	topic := testkit.Topic(t, "outbox")
+	a := insertRow(t, pool, newRow(topic, "a"))
+	b := insertRow(t, pool, newRow("missing."+uuid.NewString()[:8], "b"))
+	c := insertRow(t, pool, newRow(topic, "c"))
+	cl := testkit.Client(t, producer.Options(producer.Config{DeliveryTimeout: 5 * time.Second, RequestTimeout: 2 * time.Second})...)
+	relay := NewRelay(pool, NewPublisher(cl, "video", 15*time.Second, nil))
+
+	n, err := relay.Relay(ctx, []int64{a, b, c})
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	require.NotNil(t, sentAt(t, pool, a))
+	require.Nil(t, sentAt(t, pool, b))
+	require.Nil(t, sentAt(t, pool, c))
+}
+
 // With Kafka unreachable, a batch costs at most one ack timeout, not one per row.
 func TestPublishIsBoundedWhenKafkaIsUnreachable(t *testing.T) {
 	opts := append(producer.Options(producer.Config{DeliveryTimeout: 2 * time.Second, RequestTimeout: time.Second}),

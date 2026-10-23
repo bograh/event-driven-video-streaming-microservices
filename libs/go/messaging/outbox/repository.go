@@ -60,7 +60,7 @@ func lockUnsentByIDs(ctx context.Context, q querier, ids []int64) ([]Row, error)
 func lockSweepBatch(ctx context.Context, q querier, createdBefore time.Time, limit int) ([]Row, error) {
 	rows, err := q.Query(ctx, `select `+rowColumns+` from outbox_events
 		where sent_at is null and created_at < $1
-		order by created_at
+		order by created_at, id -- rows appended in one transaction share created_at; id keeps insertion order
 		limit $2
 		for update skip locked`, createdBefore, limit)
 	if err != nil {
