@@ -3,8 +3,10 @@ package outbox
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
+	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/internal/periodic"
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/tracing"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -124,7 +126,35 @@ func (o *Outbox) InTx(ctx context.Context, fn func(ctx context.Context, tx *Tx) 
 	return nil
 }
 
-// Run publishes committed events until ctx is done.
+const purgeBatch = 1000
+
+// Run publishes committed events, sweeps rows left unsent and purges old sent rows, until ctx is done.
 func (o *Outbox) Run(ctx context.Context) {
-	o.dispatcher.Run(ctx)
+	var wg sync.WaitGroup
+	wg.Go(func() { o.dispatcher.Run(ctx) })
+	wg.Go(func() { periodic.Run(ctx, "outbox-sweeper", o.cfg.SweepInterval, o.cfg.SweepInterval, o.sweep, o.log) })
+	wg.Go(func() {
+		periodic.Run(ctx, "outbox-purger", o.cfg.PurgeInitialDelay, o.cfg.PurgeInterval, o.purge, o.log)
+	})
+	wg.Wait()
+}
+
+// sweep drains: it keeps sweeping while full batches come back (ADR-0081).
+func (o *Outbox) sweep(ctx context.Context) error {
+	for {
+		n, err := o.relay.Sweep(ctx, o.cfg.GracePeriod, o.cfg.BatchSize)
+		if err != nil || n < o.cfg.BatchSize {
+			return err
+		}
+	}
+}
+
+// purge deletes sent rows older than the retention period, in batches (ADR-0084).
+func (o *Outbox) purge(ctx context.Context) error {
+	for {
+		n, err := purgeSentBefore(ctx, o.pool, o.now().Add(-o.cfg.Retention), purgeBatch)
+		if err != nil || n < purgeBatch {
+			return err
+		}
+	}
 }
