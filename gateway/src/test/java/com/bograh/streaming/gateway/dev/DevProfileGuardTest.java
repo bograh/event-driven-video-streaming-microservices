@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.core.env.Profiles;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.stereotype.Component;
@@ -38,10 +39,19 @@ class DevProfileGuardTest extends GatewayTest {
   void everyDevComponentIsGuardedByTheDevProfile() {
     var scanner = new ClassPathScanningCandidateComponentProvider(false);
     scanner.addIncludeFilter(new AnnotationTypeFilter(Component.class));
-    // The scanner evaluates @Profile itself, so activate dev or it would skip exactly the classes we are checking.
-    var devEnvironment = new StandardEnvironment();
-    devEnvironment.setActiveProfiles("dev");
-    scanner.setEnvironment(devEnvironment);
+    // The scanner evaluates @Profile itself. Accept every profile, so a component guarded by the wrong one
+    // (say @Profile("local")) is found and fails below instead of being skipped.
+    scanner.setEnvironment(new StandardEnvironment() {
+      @Override
+      public boolean acceptsProfiles(Profiles profiles) {
+        return true;
+      }
+
+      @Override
+      public boolean matchesProfiles(String... profileExpressions) {
+        return true;
+      }
+    });
 
     List<Class<?>> components = scanner.findCandidateComponents(DEV_PACKAGE).stream()
         .map(BeanDefinition::getBeanClassName)
