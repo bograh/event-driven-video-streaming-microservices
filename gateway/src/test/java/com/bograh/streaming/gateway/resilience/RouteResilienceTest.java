@@ -39,6 +39,8 @@ class RouteResilienceTest {
 
   @Test
   void aSlowAnswerTimesOutWith503() {
+    // Warm up the fresh context's connections first, so only the time limit is measured.
+    client.get().uri("/videos").exchange().expectStatus().isOk();
     VIDEO.delay(Duration.ofSeconds(2));
     long start = System.nanoTime();
 
