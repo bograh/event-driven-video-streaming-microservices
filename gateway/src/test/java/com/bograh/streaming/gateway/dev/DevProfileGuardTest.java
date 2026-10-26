@@ -34,6 +34,14 @@ class DevProfileGuardTest extends GatewayTest {
     assertThat(context.getBeanNamesForType(DevIdentityConfiguration.class)).isEmpty();
   }
 
+  @Test
+  void thePlayerIsNotServedOutsideTheDevProfile() {
+    assertThat(context.containsBean("devPlayerRoutes")).isFalse();
+    assertThat(context.getBeanNamesForType(DevPlayerConfiguration.class)).isEmpty();
+
+    client.get().uri("/dev/player").exchange().expectStatus().isNotFound();
+  }
+
   /** Any component in the dev package must carry exactly @Profile("dev"), so a new one can't slip through. */
   @Test
   void everyDevComponentIsGuardedByTheDevProfile() {
@@ -58,7 +66,7 @@ class DevProfileGuardTest extends GatewayTest {
         .<Class<?>>map(name -> ClassUtils.resolveClassName(name, getClass().getClassLoader()))
         .toList();
 
-    assertThat(components).contains(DevIdentityConfiguration.class);
+    assertThat(components).contains(DevIdentityConfiguration.class, DevPlayerConfiguration.class);
     for (Class<?> type : components) {
       Profile profile = AnnotationUtils.findAnnotation(type, Profile.class);
       assertThat(profile).as("%s has @Profile", type.getName()).isNotNull();
