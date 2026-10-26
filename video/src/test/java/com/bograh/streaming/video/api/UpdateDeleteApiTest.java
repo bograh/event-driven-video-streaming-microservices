@@ -27,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
 class UpdateDeleteApiTest extends IntegrationTest {
 
   @Autowired MockMvc mvc;
+  @Autowired JdbcClient jdbc;
   @Autowired JsonMapper json;
   @Autowired VideoRepository repository;
   ApiClient api;
@@ -78,7 +80,9 @@ class UpdateDeleteApiTest extends IntegrationTest {
 
     patchAs(owner, v.id(), Map.of("title", v.title())).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
 
-    assertThat(recordsNow(Topics.VIDEO_DETAILS_CHANGED, v.id().toString())).isEmpty();
+    // Nothing reached the outbox, so nothing can be published later either.
+    assertThat(jdbc.sql("select count(*) from outbox_events where message_key = ?")
+        .param(v.id().toString()).query(Long.class).single()).isZero();
   }
 
   @Test

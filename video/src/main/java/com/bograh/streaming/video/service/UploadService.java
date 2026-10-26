@@ -14,6 +14,7 @@ import com.bograh.streaming.video.storage.UploadedPart;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -22,6 +23,9 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 /** Creating a video and completing its upload (spec §4.3, ADR-0101). */
 @Service
 public class UploadService {
+
+  /** S3 errors caused by the parts the client sent (HTTP 422). */
+  private static final Set<String> CLIENT_PART_ERRORS = Set.of("InvalidPart", "InvalidPartOrder", "EntityTooSmall");
 
   private final VideoRepository repository;
   private final UploadStorage storage;
@@ -89,12 +93,13 @@ public class UploadService {
       try {
         storage.complete(key, video.multipartUploadId(), parts);
       } catch (S3Exception e) {
-        // 404 NoSuchUpload: an earlier attempt completed it and then failed before committing. The
-        // size check below decides.
-        if (e.statusCode() != 404) {
-          if (e.statusCode() >= 400 && e.statusCode() < 500) {
-            throw new UploadIncompleteException("The upload could not be completed: " + errorCode(e));
-          }
+        String code = errorCode(e);
+        if (CLIENT_PART_ERRORS.contains(code)) {
+          throw new UploadIncompleteException("The upload could not be completed: " + code);
+        }
+        // NoSuchUpload: an earlier attempt completed it and then failed before committing; the size
+        // check below decides. Anything else (403, NoSuchBucket, 5xx) is a storage problem: 503.
+        if (!(code.equals("NoSuchUpload") || (e.statusCode() == 404 && !code.equals("NoSuchBucket")))) {
           throw e;
         }
       }

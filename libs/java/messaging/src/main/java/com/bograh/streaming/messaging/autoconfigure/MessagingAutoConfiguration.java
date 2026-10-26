@@ -79,7 +79,7 @@ public class MessagingAutoConfiguration {
   @Bean
   public TraceContextCodec traceContextCodec(ObjectProvider<OpenTelemetry> openTelemetry) {
     return TraceContextCodec.from(() ->
-        openTelemetry.getIfAvailable(GlobalOpenTelemetry::get).getPropagators().getTextMapPropagator());
+        openTelemetry.getIfUnique(GlobalOpenTelemetry::get).getPropagators().getTextMapPropagator());
   }
 
   @Bean

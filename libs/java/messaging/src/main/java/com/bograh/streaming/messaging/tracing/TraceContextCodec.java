@@ -23,10 +23,10 @@ public class TraceContextCodec {
 
   /** Resolves the propagator on every call from {@code propagator}, e.g. an application bean. */
   public static TraceContextCodec from(Supplier<TextMapPropagator> propagator) {
-    return new TraceContextCodec(propagator, true);
+    return new TraceContextCodec(propagator);
   }
 
-  private TraceContextCodec(Supplier<TextMapPropagator> propagator, boolean lazy) {
+  private TraceContextCodec(Supplier<TextMapPropagator> propagator) {
     this.propagator = propagator;
   }
 
