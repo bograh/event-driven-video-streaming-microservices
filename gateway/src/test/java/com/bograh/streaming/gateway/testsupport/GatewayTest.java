@@ -30,6 +30,7 @@ public abstract class GatewayTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("streaming.gateway.video-uri", VIDEO::uri);
+    Storage.registerProperties(registry);
   }
 
   @BeforeEach

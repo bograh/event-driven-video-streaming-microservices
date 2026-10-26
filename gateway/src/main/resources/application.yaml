@@ -45,3 +45,8 @@ streaming:
   gateway:
     # Compose sets http://video:8080.
     video-uri: http://localhost:8080
+    media:
+      # Compose sets http://seaweedfs:8333.
+      endpoint: http://localhost:8333
+      access-key: devaccesskey
+      secret-key: devsecretkey
