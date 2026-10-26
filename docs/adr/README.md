@@ -111,3 +111,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0104](0104-thumbnail-key-in-video-events.md) | Video's events expose the thumbnail key | accepted |
 | [0105](0105-ffmpeg-cli-one-image.md) | Media Processing runs the FFmpeg CLI and ships one image | accepted |
 | [0106](0106-gateway-on-boot-4-0-until-spring-cloud-supports-4-1.md) | The gateway runs Spring Boot 4.0 with Spring Cloud 2025.1 until a Boot 4.1 release train is GA | accepted |
+| [0107](0107-consumers-start-from-earliest-offset.md) | Consumer groups with no committed offset start from the earliest offset | accepted |
