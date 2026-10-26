@@ -86,7 +86,7 @@ func TestASmallSilentSourceGetsOneVideoOnlyRendition(t *testing.T) {
 
 func TestTranscodeHLSStopsWhenTheContextEnds(t *testing.T) {
 	dir := t.TempDir()
-	src := testenv.MakeVideo(t, dir, testenv.VideoSpec{Seconds: 60, Width: 1920, Height: 1080})
+	src := testenv.MakeVideo(t, dir, testenv.VideoSpec{Seconds: 20, Width: 1920, Height: 1080})
 	p, err := ProbeFile(context.Background(), src)
 	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)

@@ -402,7 +402,7 @@ func MakeVideo(t testing.TB, dir string, v VideoSpec) string {
 	if v.Audio {
 		args = append(args, "-f", "lavfi", "-i", fmt.Sprintf("sine=frequency=440:duration=%g", v.Seconds), "-c:a", "aac")
 	}
-	args = append(args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-shortest", out)
+	args = append(args, "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-shortest", out)
 	if b, err := exec.Command("ffmpeg", args...).CombinedOutput(); err != nil {
 		t.Fatalf("make video: %v: %s", err, b)
 	}
