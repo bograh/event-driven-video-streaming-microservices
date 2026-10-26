@@ -46,7 +46,7 @@ class RouteResilienceTest {
         .expectStatus().isEqualTo(503)
         .expectHeader().valueEquals("Retry-After", "30");
 
-    assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
+    assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(900)); // below the 1 s library default
   }
 
   @Test
