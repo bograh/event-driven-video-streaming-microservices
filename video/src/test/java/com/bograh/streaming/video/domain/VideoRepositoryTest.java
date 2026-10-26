@@ -67,7 +67,7 @@ class VideoRepositoryTest extends IntegrationTest {
     VideoRecord tieB = video(owner(), VideoStatus.READY, base.plusSeconds(1));
     VideoRecord processing = video(owner(), VideoStatus.PROCESSING, base.plusSeconds(2));
     List.of(oldest, tieA, tieB, processing).forEach(repository::insert);
-    VideoRecord higherTie = tieA.id().compareTo(tieB.id()) > 0 ? tieA : tieB;
+    VideoRecord higherTie = tieA.id().toString().compareTo(tieB.id().toString()) > 0 ? tieA : tieB;
     VideoRecord lowerTie = higherTie == tieA ? tieB : tieA;
 
     List<VideoRecord> page = repository.listReady(new PageCursor(base.plusSeconds(3), new UUID(0, 0)), 2);
