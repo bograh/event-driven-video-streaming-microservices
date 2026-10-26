@@ -12,7 +12,7 @@ Cloud Gateway (WebFlux) on Spring Boot 4.0 and Spring Cloud 2025.1 (ADR-0106). I
 | `/dev/player?video={id}` | the HLS test player, dev profile only (ADR-0100) |
 
 * **Breakers (ADR-0110):** ADR-0086 defaults, a 10 s time limit, and 5xx/timeouts/connection errors counted. There are no retries, and the `/media` storage client has the AWS SDK retries turned off too. A failure or open breaker answers `503` problem+json with `Retry-After: 30`.
-* **/media (ADR-0111):** `Range` and conditional requests are passed through. `.m3u8` gets `Cache-Control: no-cache`, everything else `public, max-age=3600`. Paths that aren't `{uuid}/plain/segments` get 400.
+* **/media (ADR-0111):** `Range` and conditional requests are passed through. `.m3u8` gets `Cache-Control: no-cache`, everything else `public, max-age=3600`. The path must be a lower-case video UUID followed by one or more plain segments (`[A-Za-z0-9][A-Za-z0-9._-]*`). Anything else, including `.`, `..`, empty segments, `%`-escapes and backslashes, gets 400. Missing objects get 404 and unsatisfiable ranges 416. Methods other than GET and HEAD get 405 with `Allow: GET, HEAD`.
 
 ## Identity
 
