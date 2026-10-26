@@ -36,3 +36,8 @@ func Header(r *kgo.Record, name string) (string, bool) {
 	}
 	return "", false
 }
+
+// IsTombstone reports whether r is a tombstone: a record with a nil value, which on a compacted state
+// topic means the entity was deleted (ADR-0065). Check it before parsing the value, because
+// proto.Unmarshal(nil, ...) silently yields an empty message.
+func IsTombstone(r *kgo.Record) bool { return r.Value == nil }

@@ -15,7 +15,8 @@ public class OutboxRepository {
     this.jdbc = jdbc;
   }
 
-  public long insert(UUID eventId, String topic, String key, String eventType, byte[] payload,
+  public long insert(UUID eventId, String topic, String key, @Nullable String eventType,
+      byte @Nullable [] payload,
       Instant occurredAt, @Nullable String traceparent, @Nullable String tracestate) {
     return jdbc.sql("""
             insert into outbox_events

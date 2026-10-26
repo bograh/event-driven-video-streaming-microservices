@@ -22,6 +22,7 @@ replace github.com/bograh/event-driven-video-streaming-microservices/libs/go/mes
 | Library tables | `schema.Migrate(ctx, pool)`, after the service's own goose migrations | ADR-0087, 0088, 0092 |
 | Publish an event | `ob.InTx(ctx, func(ctx, tx *outbox.Tx) error { …tx.Exec state change…; tx.Append(ctx, topic, entityID, msg) })` | ADR-0034, 0082 |
 | Immediate publish after commit; sweeper; 3-day purge | `go ob.Run(ctx)` | ADR-0081, 0084 |
+| Delete an entity's state-topic record | `tx.AppendTombstone(ctx, stateTopic, entityID)` in the deleting transaction: a nil-value record without `event-type` | ADR-0065 |
 | Record headers (`event-id`, `event-type`, `occurred-at`, `producer`, `traceparent`) | automatic; read with `event.ParseMetadata(r)` | ADR-0076, 0068 |
 | Idempotent DB side effects | `if ok, _ := inbox.FirstDelivery(ctx, tx, group, meta.EventID); ok { …effect… }` in one transaction; `go inbox.RunPurger(ctx, pool, inbox.DefaultConfig(), log)` | ADR-0035, 0085 |
 | Consume with retries → `<topic>.<group>.dlt` | `consumer.New(consumer.DefaultConfig(group, topics...), handler, log)` then `Run(ctx)`; return `event.Permanent(err)` for permanent failures | ADR-0036, 0055, 0089, 0090 |
@@ -42,20 +43,25 @@ ob, _ := outbox.New(pool, client, "transcoder", outbox.DefaultConfig(), log)
 go ob.Run(ctx)
 go inbox.RunPurger(ctx, pool, inbox.DefaultConfig(), log)
 
-cfg := consumer.DefaultConfig("transcoder", "video.uploaded.v1")
+cfg := consumer.DefaultConfig("transcoder", "video.video-uploaded.v1")
 cfg.ClientOptions = []kgo.Opt{kgo.SeedBrokers(brokers...)}
 c, _ := consumer.New(cfg, handle, log)
 c.PauseWhileOpen(storageBreaker)
 c.Run(ctx) // blocks until ctx is done, then commits and leaves the group
 ```
 
-A handler parses the Protobuf value itself. A parse error is permanent:
+A handler parses the Protobuf value itself. A parse error is permanent. A consumer of a compacted state
+topic must check `event.IsTombstone(r)` before parsing: a nil value means the entity was deleted, and
+`proto.Unmarshal(nil, …)` silently yields an empty message.
 
 ```go
 func handle(ctx context.Context, r *kgo.Record) error {
 	meta, err := event.ParseMetadata(r)
 	if err != nil {
 		return err // permanent
+	}
+	if event.IsTombstone(r) {
+		return deleteVideo(ctx, string(r.Key)) // the entity was deleted; there is no value to parse
 	}
 	var msg videov1.VideoUploaded
 	if err := proto.Unmarshal(r.Value, &msg); err != nil {

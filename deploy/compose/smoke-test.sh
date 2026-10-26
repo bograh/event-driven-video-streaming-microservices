@@ -32,6 +32,9 @@ check_kafka() {
     | grep 'PartitionCount: 3' >/dev/null || fail "kafka: topic smoke.raw.v1 missing or not 3 partitions"
   "${DC[@]}" exec -T kafka "$KAFKA_BIN/kafka-configs.sh" --bootstrap-server kafka:9092 --entity-type brokers --entity-name 1 --describe --all \
     | grep 'auto.create.topics.enable=false' >/dev/null || fail "kafka: auto topic creation must be disabled"
+  "${DC[@]}" exec -T kafka "$KAFKA_BIN/kafka-configs.sh" --bootstrap-server kafka:9092 \
+    --entity-type topics --entity-name video.video-state.v1 --describe \
+    | grep 'cleanup.policy=compact' >/dev/null || fail "kafka: video.video-state.v1 must be compacted"
   local msg="smoke-$(date +%s%N)"
   echo "k1:$msg" | "${DC[@]}" exec -T kafka "$KAFKA_BIN/kafka-console-producer.sh" --bootstrap-server kafka:9092 \
     --topic smoke.raw.v1 --property parse.key=true --property key.separator=: >/dev/null

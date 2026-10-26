@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package streaming.video.v1;
+
+import "google/protobuf/timestamp.proto";
+import "streaming/common/v1/media.proto";
+
+option go_package = "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/video/v1;videov1";
+option java_multiple_files = true;
+option java_package = "com.bograh.streaming.contracts.video.v1";
+
+// VideoStatus is the video lifecycle (ADR-0097).
+enum VideoStatus {
+  VIDEO_STATUS_UNSPECIFIED = 0;
+  VIDEO_STATUS_AWAITING_UPLOAD = 1;
+  VIDEO_STATUS_PROCESSING = 2;
+  VIDEO_STATUS_READY = 3;
+  VIDEO_STATUS_FAILED = 4;
+  VIDEO_STATUS_EXPIRED = 5;
+  VIDEO_STATUS_DELETED = 6;
+}
+
+// Video is the full state of a video, carried by every Video event and by the
+// compacted state topic (ADR-0026, ADR-0060, ADR-0065). Consumers apply it only
+// if version is higher than the one they hold (ADR-0032).
+message Video {
+  string video_id = 1;
+  string owner_id = 2;
+  string title = 3;
+  string description = 4;
+  VideoStatus status = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  // Media key of the poster, e.g. "{video_id}/thumbnails/poster.jpg" (ADR-0104).
+  optional string thumbnail_key = 9;
+  // Media key of the HLS master playlist, e.g. "{video_id}/hls/master.m3u8".
+  optional string master_playlist_key = 10;
+  repeated streaming.common.v1.Rendition renditions = 11;
+  double duration_seconds = 12;
+  // Set when status is FAILED (ADR-0094).
+  streaming.common.v1.FailureReason failure_reason = 13;
+  string failure_detail = 14;
+}
+
+// VideoUploaded: the upload completed and the video is PROCESSING.
+message VideoUploaded {
+  Video video = 1;
+  // Key of the source object in the uploads bucket, e.g. "{video_id}/source".
+  string source_key = 2;
+}
+
+// VideoReady: the video became READY.
+message VideoReady {
+  Video video = 1;
+}
+
+// VideoProcessingFailed: the video became FAILED.
+message VideoProcessingFailed {
+  Video video = 1;
+}
+
+// VideoDetailsChanged: a non-lifecycle attribute changed (title, description, thumbnail).
+message VideoDetailsChanged {
+  Video video = 1;
+}
+
+// VideoDeleted: the video was deleted; video.status is DELETED.
+message VideoDeleted {
+  Video video = 1;
+}

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -37,13 +38,25 @@ public class Outbox {
   }
 
   public UUID append(String topic, String key, Message payload, Instant occurredAt) {
+    return insertRow(topic, key, payload.getDescriptorForType().getFullName(), payload.toByteArray(), occurredAt);
+  }
+
+  /**
+   * Writes a tombstone for {@code key} to a compacted state topic (ADR-0065): it is published as a
+   * null-value record, with no event type. Must run in the transaction that deletes the entity.
+   */
+  public UUID appendTombstone(String topic, String key) {
+    return insertRow(topic, key, null, null, clock.instant());
+  }
+
+  private UUID insertRow(String topic, String key, @Nullable String eventType, byte @Nullable [] payload,
+      Instant occurredAt) {
     if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-      throw new IllegalStateException("Outbox.append must run inside the transaction that changes state");
+      throw new IllegalStateException("Outbox append must run inside the transaction that changes state");
     }
     UUID eventId = UUID.randomUUID();
     Map<String, String> trace = traceContext.captureCurrent();
-    long id = repository.insert(eventId, topic, key, payload.getDescriptorForType().getFullName(),
-        payload.toByteArray(), occurredAt,
+    long id = repository.insert(eventId, topic, key, eventType, payload, occurredAt,
         trace.get(EventHeaders.TRACEPARENT), trace.get(EventHeaders.TRACESTATE));
     pendingIdsForCurrentTransaction().add(id);
     return eventId;

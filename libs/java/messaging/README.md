@@ -18,6 +18,7 @@ Build and install it locally first: `cd libs/java/messaging && ./mvnw -B install
 | Concern | API | Decisions |
 |---|---|---|
 | Publish an event | `outbox.append(topic, entityId, protoMessage)` inside the `@Transactional` method that changes state | ADR-0034, 0082 |
+| Delete an entity's state-topic record | `outbox.appendTombstone(stateTopic, entityId)` in the deleting transaction: published as a null-value record (no `event-type` header) | ADR-0065 |
 | Immediate async publish after commit; sweeper backstop; 3-day purge | automatic | ADR-0081, 0084 |
 | Record headers (`event-id`, `event-type`, `occurred-at`, `producer`, `traceparent`) | automatic; read with `EventMetadata.from(record)` | ADR-0076, 0068 |
 | Idempotent DB side effects | `if (inbox.firstDelivery(group, metadata.eventId())) { …effect… }` in one transaction | ADR-0035, 0085 |
@@ -41,6 +42,22 @@ spring:
 
 Parse Protobuf in the listener (`VideoUploaded.parseFrom(record.value())`). A parse failure is a
 permanent failure.
+
+A consumer of a compacted state topic must check `EventMetadata.isTombstone(record)` before parsing the
+value: a null value means the entity was deleted, and `parseFrom(null)` throws. The listener must
+therefore take a `ConsumerRecord<String, byte[]>`, not a bare `byte[]` payload.
+
+```java
+@KafkaListener(id = "video-state", topics = "video.video-state.v1")
+void onState(ConsumerRecord<String, byte[]> record) throws InvalidProtocolBufferException {
+  if (EventMetadata.isTombstone(record)) {
+    delete(record.key()); // the entity was deleted
+    return;
+  }
+  Video state = Video.parseFrom(record.value());
+  …
+}
+```
 
 A `DataSource` is required (the outbox and inbox live in the service's database). The producer starts
 from Boot's `spring.kafka` settings (security/SSL, client id, `spring.kafka.properties.*`); the

@@ -16,12 +16,13 @@ type Metadata struct {
 	Producer   string
 }
 
-// ParseMetadata reads the event headers. Missing or malformed headers are permanent failures.
+// ParseMetadata reads the event headers. Missing or malformed headers are permanent failures, except
+// that a tombstone (a record with a nil value, ADR-0065) may omit event-type, which is then empty.
 func ParseMetadata(r *kgo.Record) (Metadata, error) {
 	var values [4]string
 	for i, name := range []string{HeaderEventID, HeaderEventType, HeaderOccurredAt, HeaderProducer} {
 		v, ok := Header(r, name)
-		if !ok {
+		if !ok && !(name == HeaderEventType && r.Value == nil) {
 			return Metadata{}, Permanent(fmt.Errorf("missing header %q on %s", name, r.Topic))
 		}
 		values[i] = v

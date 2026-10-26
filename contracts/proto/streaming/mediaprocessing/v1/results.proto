@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package streaming.mediaprocessing.v1;
+
+import "streaming/common/v1/media.proto";
+
+option go_package = "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/mediaprocessing/v1;mediaprocessingv1";
+option java_multiple_files = true;
+option java_package = "com.bograh.streaming.contracts.mediaprocessing.v1";
+
+// Results of Media Processing, consumed only by Video (ADR-0042). Each carries
+// the version of the VideoUploaded event it answers (ADR-0060).
+
+// TranscodingCompleted: the HLS renditions are in storage.
+message TranscodingCompleted {
+  string video_id = 1;
+  int64 video_version = 2;
+  // Media key of the master playlist, e.g. "{video_id}/hls/master.m3u8".
+  string master_playlist_key = 3;
+  repeated streaming.common.v1.Rendition renditions = 4;
+  double duration_seconds = 5;
+}
+
+// TranscodingFailed: transcoding gave up.
+message TranscodingFailed {
+  string video_id = 1;
+  int64 video_version = 2;
+  streaming.common.v1.FailureReason reason = 3;
+  // For humans; never parsed.
+  string detail = 4;
+  int32 attempts = 5;
+}
+
+// ThumbnailGenerated: the poster image is in storage.
+message ThumbnailGenerated {
+  string video_id = 1;
+  int64 video_version = 2;
+  // Media key, e.g. "{video_id}/thumbnails/poster.jpg".
+  string thumbnail_key = 3;
+  int32 width = 4;
+  int32 height = 5;
+}
+
+// ThumbnailFailed: no thumbnail; the video lifecycle is unaffected (ADR-0050).
+message ThumbnailFailed {
+  string video_id = 1;
+  int64 video_version = 2;
+  streaming.common.v1.FailureReason reason = 3;
+  string detail = 4;
+}
