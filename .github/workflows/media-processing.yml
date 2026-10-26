@@ -41,3 +41,10 @@ jobs:
       # -p 1: each package starts its own containers; one at a time keeps startup reliable.
       - run: go test -race -count=1 -p 1 ./...
         working-directory: media-processing
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f media-processing/Dockerfile -t media-processing:ci .
+      - run: docker run --rm media-processing:ci ffmpeg -version
