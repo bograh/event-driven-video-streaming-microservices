@@ -40,3 +40,10 @@ jobs:
         working-directory: libs/java/messaging
       - run: ./mvnw -B verify
         working-directory: video
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f video/Dockerfile -t video:ci .

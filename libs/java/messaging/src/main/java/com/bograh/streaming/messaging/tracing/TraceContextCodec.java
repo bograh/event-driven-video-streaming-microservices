@@ -21,6 +21,15 @@ public class TraceContextCodec {
     this.propagator = () -> propagator;
   }
 
+  /** Resolves the propagator on every call from {@code propagator}, e.g. an application bean. */
+  public static TraceContextCodec from(Supplier<TextMapPropagator> propagator) {
+    return new TraceContextCodec(propagator, true);
+  }
+
+  private TraceContextCodec(Supplier<TextMapPropagator> propagator, boolean lazy) {
+    this.propagator = propagator;
+  }
+
   /** Returns {@code traceparent} (and {@code tracestate} if any), or an empty map when no span is active. */
   public Map<String, String> captureCurrent() {
     Map<String, String> carrier = new HashMap<>();

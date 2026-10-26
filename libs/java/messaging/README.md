@@ -20,7 +20,7 @@ Build and install it locally first: `cd libs/java/messaging && ./mvnw -B install
 | Publish an event | `outbox.append(topic, entityId, protoMessage)` inside the `@Transactional` method that changes state | ADR-0034, 0082 |
 | Delete an entity's state-topic record | `outbox.appendTombstone(stateTopic, entityId)` in the deleting transaction: published as a null-value record (no `event-type` header) | ADR-0065 |
 | Immediate async publish after commit; sweeper backstop; 3-day purge | automatic | ADR-0081, 0084 |
-| Record headers (`event-id`, `event-type`, `occurred-at`, `producer`, `traceparent`) | automatic; read with `EventMetadata.from(record)` | ADR-0076, 0068 |
+| Record headers (`event-id`, `event-type`, `occurred-at`, `producer`, `traceparent`) | automatic; read with `EventMetadata.from(record)`. `traceparent` comes from the application's `OpenTelemetry` bean when there is one (Boot's OpenTelemetry starter), otherwise from `GlobalOpenTelemetry`. | ADR-0076, 0068 |
 | Idempotent DB side effects | `if (inbox.firstDelivery(group, metadata.eventId())) { …effect… }` in one transaction | ADR-0035, 0085 |
 | Retries → `<topic>.<group>.dlt` | automatic for `@KafkaListener`s on Boot's container factory; throw `PermanentEventException` for permanent failures | ADR-0036, 0055 |
 | Redrive | also listen on `DeadLetterTopics.redrive(topic, group)` | ADR-0056 |

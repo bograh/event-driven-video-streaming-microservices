@@ -18,7 +18,6 @@ import org.springframework.test.context.DynamicPropertySource;
     "streaming.messaging.consumer.max-interval=200ms",
     "streaming.messaging.consumer.jitter=10ms",
     // No telemetry backend in tests.
-    "management.tracing.export.enabled=false",
     "management.otlp.metrics.export.enabled=false"})
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {

@@ -10,7 +10,10 @@ import com.bograh.streaming.messaging.outbox.OutboxPurger;
 import com.bograh.streaming.messaging.outbox.OutboxRepository;
 import com.bograh.streaming.messaging.outbox.OutboxSweeper;
 import com.bograh.streaming.messaging.tracing.TraceContextCodec;
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.OpenTelemetry;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import com.bograh.streaming.messaging.outbox.OutboxPublisher;
 import com.bograh.streaming.messaging.outbox.OutboxRelay;
 import java.time.Duration;
@@ -69,9 +72,14 @@ public class MessagingAutoConfiguration {
     return new MessagingSchemaMigrator(dataSource);
   }
 
+  /**
+   * Prefers the application's OpenTelemetry bean: Spring Boot's OpenTelemetry starter does not register
+   * it as GlobalOpenTelemetry, so reading the global would capture no trace context (ADR-0068).
+   */
   @Bean
-  public TraceContextCodec traceContextCodec() {
-    return new TraceContextCodec();
+  public TraceContextCodec traceContextCodec(ObjectProvider<OpenTelemetry> openTelemetry) {
+    return TraceContextCodec.from(() ->
+        openTelemetry.getIfAvailable(GlobalOpenTelemetry::get).getPropagators().getTextMapPropagator());
   }
 
   @Bean
