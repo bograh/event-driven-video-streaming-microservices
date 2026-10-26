@@ -6,6 +6,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.47.4
 	github.com/aws/aws-sdk-go-v2/credentials v1.20.10
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.114.5
+	github.com/bograh/event-driven-video-streaming-microservices/contracts/go v0.0.0-00010101000000-000000000000
 	github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging v0.0.0-00010101000000-000000000000
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.11.0
