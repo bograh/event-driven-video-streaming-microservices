@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: video
+  datasource:
+    url: jdbc:postgresql://localhost:5432/video
+    username: video
+    password: video
+  kafka:
+    bootstrap-servers: localhost:29092
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      auto-offset-reset: earliest # ADR-0107
+    listener:
+      observation-enabled: true # continue traces from the traceparent header (ADR-0068)
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
