@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: video
+  datasource:
+    url: jdbc:postgresql://localhost:5432/video
+    username: video
+    password: video
+  kafka:
+    bootstrap-servers: localhost:29092
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      auto-offset-reset: earliest # ADR-0107
+    listener:
+      observation-enabled: true # continue traces from the traceparent header (ADR-0068)
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces # compose: http://lgtm:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics # compose: http://lgtm:4318/v1/metrics
+
+streaming:
+  storage:
+    # Server-side calls. Compose sets http://seaweedfs:8333.
+    endpoint: http://localhost:8333
+    # Pre-signed URLs are signed for the host the client uses (spec §4.3).
+    public-endpoint: http://localhost:8333
+    access-key: devaccesskey
+    secret-key: devsecretkey

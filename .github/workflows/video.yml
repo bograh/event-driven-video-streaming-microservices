@@ -1,0 +1,49 @@
+name: video
+on:
+  push:
+    branches: [main]
+    paths:
+      - "video/**"
+      - "contracts/proto/**"
+      - "contracts/java/**"
+      - "libs/java/messaging/**"
+      - "deploy/compose/seaweedfs/**"
+      - "deploy/compose/kafka/topics.conf"
+      - ".github/workflows/video.yml"
+      - ".github/actions/**"
+  pull_request:
+    paths:
+      - "video/**"
+      - "contracts/proto/**"
+      - "contracts/java/**"
+      - "libs/java/messaging/**"
+      - "deploy/compose/seaweedfs/**"
+      - "deploy/compose/kafka/topics.conf"
+      - ".github/workflows/video.yml"
+      - ".github/actions/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-java25
+      - name: Install contracts
+        run: ./mvnw -B -q install -DskipTests
+        working-directory: contracts/java
+      - name: Install messaging library
+        run: ./mvnw -B -q install -DskipTests
+        working-directory: libs/java/messaging
+      - run: ./mvnw -B verify
+        working-directory: video
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f video/Dockerfile -t video:ci .
