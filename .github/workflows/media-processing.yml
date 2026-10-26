@@ -1,0 +1,50 @@
+name: media-processing
+on:
+  push:
+    branches: [main]
+    paths:
+      - "media-processing/**"
+      - "contracts/go/**"
+      - "libs/go/messaging/**"
+      - "deploy/compose/kafka/topics.conf"
+      - "deploy/compose/seaweedfs/**"
+      - ".github/workflows/media-processing.yml"
+      - ".github/actions/**"
+  pull_request:
+    paths:
+      - "media-processing/**"
+      - "contracts/go/**"
+      - "libs/go/messaging/**"
+      - "deploy/compose/kafka/topics.conf"
+      - "deploy/compose/seaweedfs/**"
+      - ".github/workflows/media-processing.yml"
+      - ".github/actions/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-go126
+        with:
+          cache-dependency-path: media-processing/go.sum
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: go vet ./...
+        working-directory: media-processing
+      - run: test -z "$(gofmt -l .)"
+        working-directory: media-processing
+      # -p 1: each package starts its own containers; one at a time keeps startup reliable.
+      - run: go test -race -count=1 -p 1 ./...
+        working-directory: media-processing
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f media-processing/Dockerfile -t media-processing:ci .
+      - run: docker run --rm media-processing:ci ffmpeg -version
