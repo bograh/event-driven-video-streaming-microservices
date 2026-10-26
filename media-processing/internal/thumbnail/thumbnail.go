@@ -61,10 +61,11 @@ func (t *Thumbnailer) Work(ctx context.Context, job jobs.Job) (jobs.Result, erro
 	if err != nil {
 		return jobs.Result{}, jobs.InputErrorFor(err)
 	}
-	frameCtx, cancel := context.WithTimeoutCause(ctx, t.Timeout, fmt.Errorf("thumbnail timed out after %s", t.Timeout))
-	defer cancel()
 	frame := filepath.Join(dir, "frame.png")
-	if err := t.Limiter.Do(frameCtx, func() error {
+	// The timeout starts once a bulkhead slot is held: waiting for a slot does not count against it.
+	if err := t.Limiter.Do(ctx, func() error {
+		frameCtx, cancel := context.WithTimeoutCause(ctx, t.Timeout, fmt.Errorf("thumbnail timed out after %s", t.Timeout))
+		defer cancel()
 		return ffmpeg.ExtractFrame(frameCtx, src, frame, ffmpeg.PosterTime(probe.DurationSeconds), MaxWidth)
 	}); err != nil {
 		return jobs.Result{}, fmt.Errorf("thumbnail: %w", err)

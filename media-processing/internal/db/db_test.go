@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/testenv"
@@ -74,4 +75,24 @@ func TestOpeningAgainIsANoOp(t *testing.T) {
 func TestRejectsUnsafeSchemaNames(t *testing.T) {
 	_, err := Open(context.Background(), "postgres://unused", "x; drop table jobs")
 	require.Error(t, err)
+}
+
+func TestConcurrentFirstOpensAllSucceed(t *testing.T) {
+	ctx := context.Background()
+	url := testenv.DatabaseURL(t)
+	var wg sync.WaitGroup
+	errs := make([]error, 4)
+	for i := range errs {
+		wg.Go(func() {
+			pool, err := Open(ctx, url, "transcoder")
+			if err == nil {
+				pool.Close()
+			}
+			errs[i] = err
+		})
+	}
+	wg.Wait()
+	for _, err := range errs {
+		require.NoError(t, err)
+	}
 }

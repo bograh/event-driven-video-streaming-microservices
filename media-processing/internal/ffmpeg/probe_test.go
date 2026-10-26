@@ -2,6 +2,7 @@ package ffmpeg
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -69,4 +70,11 @@ func TestProbeFileRejectsANonVideo(t *testing.T) {
 	_, err := ProbeFile(context.Background(), path)
 
 	require.ErrorIs(t, err, ErrInvalidInput)
+}
+
+func TestRunWithAMissingBinaryIsNotAnExitError(t *testing.T) {
+	_, err := run(context.Background(), "definitely-not-a-binary-xyz")
+	require.Error(t, err)
+	var exit *ExitError
+	require.False(t, errors.As(err, &exit))
 }

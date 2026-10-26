@@ -33,7 +33,7 @@ func Open(ctx context.Context, databaseURL, schemaName string) (*pgxpool.Pool, e
 	if err != nil {
 		return nil, fmt.Errorf("db: connect: %w", err)
 	}
-	_, err = conn.Exec(ctx, "create schema if not exists "+schemaName)
+	err = createSchema(ctx, conn, schemaName)
 	conn.Close(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("db: create schema: %w", err)
@@ -60,6 +60,23 @@ func Open(ctx context.Context, databaseURL, schemaName string) (*pgxpool.Pool, e
 		return nil, err
 	}
 	return pool, nil
+}
+
+// createSchema runs "create schema if not exists" under an advisory lock: concurrent first starts
+// otherwise race inside Postgres's catalog and one fails with a unique violation.
+func createSchema(ctx context.Context, conn *pgx.Conn, name string) error {
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtext('media-processing-schema'))"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "create schema if not exists "+name); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func schemaNameValid(s string) bool { return schemaName.MatchString(s) }

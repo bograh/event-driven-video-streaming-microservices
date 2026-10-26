@@ -34,7 +34,7 @@ func TestDefaultsPointAtTheLocalStack(t *testing.T) {
 
 func TestOverrides(t *testing.T) {
 	c, err := Load(env(map[string]string{
-		"KAFKA_BROKERS": "kafka:9092, other:9092", "FFMPEG_CONCURRENCY": "2", "MAX_ATTEMPTS": "5",
+		"KAFKA_BROKERS": "kafka:9092, other:9092", "FFMPEG_CONCURRENCY": "2", "MAX_ATTEMPTS": "4",
 		"TRANSCODE_MIN_TIMEOUT": "1m", "TRANSCODE_TIMEOUT_FACTOR": "1.5", "THUMBNAIL_TIMEOUT": "30s",
 		"WORK_DIR": "/work",
 	}))
@@ -42,7 +42,7 @@ func TestOverrides(t *testing.T) {
 
 	require.Equal(t, []string{"kafka:9092", "other:9092"}, c.KafkaBrokers)
 	require.Equal(t, 2, c.FFmpegConcurrency)
-	require.Equal(t, 5, c.MaxAttempts)
+	require.Equal(t, 4, c.MaxAttempts)
 	require.Equal(t, time.Minute, c.TranscodeMinTimeout)
 	require.Equal(t, 1.5, c.TranscodeTimeoutFactor)
 	require.Equal(t, 30*time.Second, c.ThumbnailTimeout)
@@ -56,4 +56,9 @@ func TestInvalidValuesAreErrors(t *testing.T) {
 		_, err := Load(env(map[string]string{k: v}))
 		require.Error(t, err, k)
 	}
+}
+
+func TestMaxAttemptsAboveTheConsumersDeliveriesIsRejected(t *testing.T) {
+	_, err := Load(env(map[string]string{"MAX_ATTEMPTS": "5"}))
+	require.ErrorContains(t, err, "MAX_ATTEMPTS")
 }

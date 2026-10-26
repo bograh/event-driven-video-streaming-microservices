@@ -9,6 +9,7 @@ import (
 
 	commonv1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/common/v1"
 	videov1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/video/v1"
+	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/breaker"
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/event"
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/outbox"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/ffmpeg"
@@ -58,6 +59,9 @@ type Spec struct {
 	OutputPrefix func(videoID uuid.UUID) string
 	Work         func(ctx context.Context, job Job) (Result, error)
 	Failure      func(job Job, reason commonv1.FailureReason, detail string, attempts int) Result
+	// Ready, when set, is checked before an attempt is counted. A non-nil error is returned as is and
+	// the job is left untouched (used to wait out a storage outage without burning attempts).
+	Ready func() error
 }
 
 // Media deletes a deployable's outputs.
@@ -89,14 +93,19 @@ func (r *Runner) HandleUploaded(ctx context.Context, rec *kgo.Record) error {
 	ctx, span := otel.Tracer("media-processing/jobs").Start(ctx, r.spec.Name+" job")
 	defer span.End()
 
+	if r.spec.Ready != nil {
+		if err := r.spec.Ready(); err != nil {
+			return err
+		}
+	}
 	job, proceed, err := r.begin(ctx, id, msg.GetVideo().GetVersion(), msg.GetSourceKey())
 	if err != nil || !proceed {
 		return err
 	}
 	jobCtx, cancel := context.WithCancelCause(ctx)
-	r.running.register(id, cancel)
+	reg := r.running.register(id, cancel)
 	defer func() {
-		r.running.unregister(id)
+		r.running.unregister(id, reg)
 		cancel(nil)
 	}()
 
@@ -110,6 +119,13 @@ func (r *Runner) HandleUploaded(ctx context.Context, rec *kgo.Record) error {
 	case errors.As(workErr, &input):
 		r.log.Info("input rejected", "deployable", r.spec.Name, "video_id", id, "reason", input.Reason.String())
 		return r.publish(ctx, job, Failed, input.Error(), r.spec.Failure(job, input.Reason, input.Detail, job.Attempts))
+	case errors.Is(workErr, breaker.ErrOpen):
+		// A storage outage is not the job's fault: give the attempt back and let the consumer's
+		// open-breaker retry apply.
+		if err := RefundAttempt(context.WithoutCancel(ctx), r.pool, id); err != nil {
+			r.log.Warn("could not refund the attempt", "video_id", id, "err", err)
+		}
+		return fmt.Errorf("%s attempt %d for video %s: %w", r.spec.Name, job.Attempts, id, workErr)
 	case workErr != nil:
 		if ctx.Err() == nil {
 			if err := RecordError(ctx, r.pool, id, truncate(workErr.Error())); err != nil {

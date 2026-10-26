@@ -72,6 +72,12 @@ func StartAttempt(ctx context.Context, q Querier, id uuid.UUID) (int, error) {
 	return n, err
 }
 
+// RefundAttempt gives back the attempt counted by StartAttempt, for work that never really ran.
+func RefundAttempt(ctx context.Context, q Querier, id uuid.UUID) error {
+	_, err := q.Exec(ctx, "update jobs set attempts = greatest(attempts - 1, 0), updated_at = now() where video_id = $1", id)
+	return err
+}
+
 func FinishJob(ctx context.Context, q Querier, id uuid.UUID, status Status, lastError string) error {
 	_, err := q.Exec(ctx, `update jobs set status = $2, last_error = nullif($3, ''), updated_at = now()
 		where video_id = $1`, id, status, lastError)

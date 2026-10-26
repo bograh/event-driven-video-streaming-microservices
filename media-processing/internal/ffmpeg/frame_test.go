@@ -15,6 +15,9 @@ func TestPosterTime(t *testing.T) {
 	require.Equal(t, 0.0, PosterTime(0.5))
 	require.Equal(t, 1.0, PosterTime(5))
 	require.Equal(t, 6.0, PosterTime(60))
+	require.Less(t, PosterTime(1.0), 1.0)
+	require.Less(t, PosterTime(1.02), 1.02)
+	require.GreaterOrEqual(t, PosterTime(1.02), 0.0)
 }
 
 func size(t *testing.T, path string) (int, int) {

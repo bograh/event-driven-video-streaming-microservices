@@ -5,6 +5,7 @@ package ffmpeg
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -48,7 +49,14 @@ func run(ctx context.Context, program string, args ...string) ([]byte, error) {
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("%s: %w", program, context.Cause(ctx))
 		}
-		return nil, &ExitError{Program: program, Err: err, Stderr: strings.TrimSpace(string(stderr.buf))}
+		detail := strings.TrimSpace(string(stderr.buf))
+		// Only a normal non-zero exit says the input is bad. A missing binary or a process killed by a
+		// signal (for example the OOM killer) is transient and must not be taken for an input fault.
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && exit.ProcessState.Exited() {
+			return nil, &ExitError{Program: program, Err: err, Stderr: detail}
+		}
+		return nil, fmt.Errorf("%s: %w: %s", program, err, detail)
 	}
 	return stdout.Bytes(), nil
 }

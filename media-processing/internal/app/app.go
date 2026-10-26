@@ -23,6 +23,7 @@ import (
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/storage"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/telemetry"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/topic"
+	"github.com/failsafe-go/failsafe-go/circuitbreaker"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -76,7 +77,14 @@ func Run(ctx context.Context, cfg config.Config, d Deployable, log *slog.Logger)
 		AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey}, storageBreaker)
 	deps := Deps{Config: cfg, Uploads: s3.Bucket(cfg.UploadsBucket), Media: s3.Bucket(cfg.MediaBucket),
 		Limiter: ffmpeg.NewLimiter(cfg.FFmpegConcurrency), Log: log}
-	runner := jobs.NewRunner(d.Spec(deps), pool, ob, deps.Media, log)
+	spec := d.Spec(deps)
+	spec.Ready = func() error {
+		if storageBreaker.State() == circuitbreaker.OpenState {
+			return breaker.ErrOpen
+		}
+		return nil
+	}
+	runner := jobs.NewRunner(spec, pool, ob, deps.Media, log)
 
 	uploaded, err := newConsumer(cfg, d.Name, topic.VideoUploaded, runner.HandleUploaded, log)
 	if err != nil {

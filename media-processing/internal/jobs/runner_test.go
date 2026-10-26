@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"sync/atomic"
@@ -12,6 +13,7 @@ import (
 	commonv1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/common/v1"
 	mediaprocessingv1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/mediaprocessing/v1"
 	videov1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/video/v1"
+	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/breaker"
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/event"
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/outbox"
 	"github.com/bograh/event-driven-video-streaming-microservices/libs/go/messaging/producer"
@@ -279,4 +281,44 @@ func TestInputErrorForMapsFFmpegErrors(t *testing.T) {
 	require.Equal(t, commonv1.FailureReason_FAILURE_REASON_UNSUPPORTED_FORMAT, ie.Reason)
 	plain := errors.New("disk full")
 	require.Same(t, plain, InputErrorFor(plain))
+}
+
+func TestABreakerOutageDoesNotBurnAttempts(t *testing.T) {
+	var outage atomic.Bool
+	outage.Store(true)
+	h := newHarness(t, func(ctx context.Context, job Job) (Result, error) {
+		if outage.Load() {
+			return Result{}, fmt.Errorf("download: %w", breaker.ErrOpen)
+		}
+		return succeed(ctx, job)
+	})
+	id := uuid.New()
+
+	for i := 0; i < 5; i++ {
+		err := h.runner.HandleUploaded(context.Background(), uploaded(t, id))
+		require.ErrorIs(t, err, breaker.ErrOpen)
+	}
+	j := h.job(t, id)
+	require.Equal(t, Running, j.Status)
+	require.Equal(t, 0, j.Attempts)
+	require.Zero(t, h.outboxRows(t, completedTopic, id)+h.outboxRows(t, failedTopic, id))
+
+	outage.Store(false)
+	require.NoError(t, h.runner.HandleUploaded(context.Background(), uploaded(t, id)))
+	require.Equal(t, 1, h.job(t, id).Attempts)
+	require.Equal(t, 1, h.outboxRows(t, completedTopic, id))
+}
+
+func TestNotReadyReturnsTheErrorWithoutCreatingAJob(t *testing.T) {
+	h := newHarness(t, succeed)
+	h.runner.spec.Ready = func() error { return breaker.ErrOpen }
+	id := uuid.New()
+
+	err := h.runner.HandleUploaded(context.Background(), uploaded(t, id))
+
+	require.ErrorIs(t, err, breaker.ErrOpen)
+	require.Zero(t, h.calls.Load())
+	var n int
+	require.NoError(t, h.pool.QueryRow(context.Background(), "select count(*) from jobs where video_id = $1", id).Scan(&n))
+	require.Zero(t, n)
 }

@@ -10,6 +10,9 @@ import (
 	"time"
 )
 
+// maxAttemptsLimit is the most attempts the consumer's delivery limit leaves room for (ADR-0086).
+const maxAttemptsLimit = 4
+
 // Config holds every setting. Durations use Go syntax ("10m", "30s").
 type Config struct {
 	KafkaBrokers           []string      // KAFKA_BROKERS, comma-separated
@@ -78,6 +81,10 @@ func Load(getenv func(string) string) (Config, error) {
 		ThumbnailTimeout:       duration("THUMBNAIL_TIMEOUT", "2m"),
 		WorkDir:                get("WORK_DIR", os.TempDir()),
 		HTTPAddr:               get("HTTP_ADDR", ":8080"),
+	}
+	if c.MaxAttempts > maxAttemptsLimit {
+		errs = append(errs, fmt.Sprintf("MAX_ATTEMPTS must be at most %d: the consumer delivers a record at most %d times and ATTEMPTS_EXHAUSTED is published on delivery MAX_ATTEMPTS+1 (ADR-0086)",
+			maxAttemptsLimit, maxAttemptsLimit+1))
 	}
 	if len(brokers) == 0 {
 		errs = append(errs, "KAFKA_BROKERS must list at least one broker")

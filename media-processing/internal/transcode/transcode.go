@@ -66,10 +66,11 @@ func (t *Transcoder) Work(ctx context.Context, job jobs.Job) (jobs.Result, error
 	}
 	rungs := ffmpeg.Ladder(probe)
 	timeout := t.Timeout(probe.DurationSeconds)
-	encodeCtx, cancel := context.WithTimeoutCause(ctx, timeout, fmt.Errorf("transcoding timed out after %s", timeout))
-	defer cancel()
 	out := filepath.Join(dir, "hls")
-	if err := t.Limiter.Do(encodeCtx, func() error {
+	// The timeout starts once a bulkhead slot is held: waiting for a slot does not count against it.
+	if err := t.Limiter.Do(ctx, func() error {
+		encodeCtx, cancel := context.WithTimeoutCause(ctx, timeout, fmt.Errorf("transcoding timed out after %s", timeout))
+		defer cancel()
 		return ffmpeg.TranscodeHLS(encodeCtx, src, out, probe, rungs)
 	}); err != nil {
 		return jobs.Result{}, fmt.Errorf("transcode: %w", err)

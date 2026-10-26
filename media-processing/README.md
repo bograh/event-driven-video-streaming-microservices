@@ -44,7 +44,7 @@ Docker and `ffmpeg`/`ffprobe` on `PATH` are required (`sudo apt install -y ffmpe
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | `devaccesskey`, `devsecretkey` | dev only |
 | `UPLOADS_BUCKET`, `MEDIA_BUCKET` | `uploads`, `media` | |
 | `FFMPEG_CONCURRENCY` | `1` | bulkhead (ADR-0105) |
-| `MAX_ATTEMPTS` | `3` | ADR-0095 |
+| `MAX_ATTEMPTS` | `3` | ADR-0095; at most `4`, since the consumer delivers a record at most 5 times (ADR-0086) |
 | `TRANSCODE_MIN_TIMEOUT`, `TRANSCODE_TIMEOUT_FACTOR` | `10m`, `3` | `max(min, factor × duration)` (ADR-0095) |
 | `THUMBNAIL_TIMEOUT` | `2m` | |
 | `WORK_DIR` | the OS temp dir | |
