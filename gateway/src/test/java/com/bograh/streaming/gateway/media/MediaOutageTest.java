@@ -36,13 +36,16 @@ class MediaOutageTest {
     STORAGE.respond(500, "<Error><Code>InternalError</Code></Error>");
     String path = "/media/" + UUID.randomUUID() + "/hls/master.m3u8";
 
-    for (int i = 0; i < 10; i++) {
+    client.get().uri(path).exchange().expectStatus().isEqualTo(503);
+    assertThat(STORAGE.requests()).as("one storage call per request: no SDK retries").hasSize(1);
+
+    for (int i = 1; i < 10; i++) {
       client.get().uri(path).exchange()
           .expectStatus().isEqualTo(503)
           .expectHeader().valueEquals("Retry-After", "30")
           .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
     }
-    assertThat(STORAGE.requests()).isNotEmpty();
+    assertThat(STORAGE.requests()).hasSize(10);
 
     STORAGE.reset();
     client.get().uri(path).exchange().expectStatus().isEqualTo(503);

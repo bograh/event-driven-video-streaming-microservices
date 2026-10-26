@@ -24,6 +24,7 @@ Chosen option: "Breaker with 5xx counted, 10 s timeout, no retries, 503 fallback
 * The time limiter allows 10 s per request. Connection errors, timeouts and 5xx responses count as failures. 4xx responses do not.
 * There are no retries: `POST /videos` and `complete-upload` are not idempotent, and a GET-only retry isn't needed at this scale.
 * When the breaker is open or a call fails, the client gets `503` `application/problem+json` with `Retry-After: 30`.
+* The `/media` route's storage client follows the same rule: the AWS SDK's default retries are turned off, so the `media` breaker sees each failure and an outage fails fast. Bernard chose this on 2026-10-26, although GETs are safe to retry.
 
 ### Consequences
 
