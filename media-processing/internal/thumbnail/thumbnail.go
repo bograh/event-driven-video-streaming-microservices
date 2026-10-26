@@ -13,6 +13,7 @@ import (
 
 	commonv1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/common/v1"
 	mediaprocessingv1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/mediaprocessing/v1"
+	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/app"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/ffmpeg"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/jobs"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/storage"
@@ -106,4 +107,13 @@ func encodeJPEG(srcPNG, dst string) (int, int, error) {
 		return 0, 0, err
 	}
 	return img.Bounds().Dx(), img.Bounds().Dy(), out.Close()
+}
+
+// Deployable is the thumbnailer binary's configuration.
+func Deployable() app.Deployable {
+	return app.Deployable{Name: "thumbnailer", Spec: func(d app.Deps) jobs.Spec {
+		t := &Thumbnailer{Uploads: d.Uploads, Media: d.Media, Limiter: d.Limiter, WorkDir: d.Config.WorkDir,
+			Timeout: d.Config.ThumbnailTimeout}
+		return t.Spec(d.Config.MaxAttempts)
+	}}
 }

@@ -12,6 +12,7 @@ import (
 
 	commonv1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/common/v1"
 	mediaprocessingv1 "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/mediaprocessing/v1"
+	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/app"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/ffmpeg"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/jobs"
 	"github.com/bograh/event-driven-video-streaming-microservices/media-processing/internal/storage"
@@ -91,4 +92,13 @@ func Failure(job jobs.Job, reason commonv1.FailureReason, detail string, attempt
 	return jobs.Result{Topic: topic.TranscodingFailed, Message: &mediaprocessingv1.TranscodingFailed{
 		VideoId: job.VideoID.String(), VideoVersion: job.VideoVersion, Reason: reason, Detail: detail,
 		Attempts: int32(attempts)}}
+}
+
+// Deployable is the transcoder binary's configuration.
+func Deployable() app.Deployable {
+	return app.Deployable{Name: "transcoder", Spec: func(d app.Deps) jobs.Spec {
+		t := &Transcoder{Uploads: d.Uploads, Media: d.Media, Limiter: d.Limiter, WorkDir: d.Config.WorkDir,
+			MinTimeout: d.Config.TranscodeMinTimeout, TimeoutFactor: d.Config.TranscodeTimeoutFactor}
+		return t.Spec(d.Config.MaxAttempts)
+	}}
 }
