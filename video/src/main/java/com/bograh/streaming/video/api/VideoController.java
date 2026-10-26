@@ -3,6 +3,7 @@ package com.bograh.streaming.video.api;
 import com.bograh.streaming.video.identity.CurrentUser;
 import com.bograh.streaming.video.service.CreatedUpload;
 import com.bograh.streaming.video.service.UploadService;
+import com.bograh.streaming.video.service.VideoCommandService;
 import com.bograh.streaming.video.service.VideoQueryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -13,7 +14,9 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,10 +31,12 @@ public class VideoController {
 
   private final UploadService uploads;
   private final VideoQueryService queries;
+  private final VideoCommandService commands;
 
-  public VideoController(UploadService uploads, VideoQueryService queries) {
+  public VideoController(UploadService uploads, VideoQueryService queries, VideoCommandService commands) {
     this.uploads = uploads;
     this.queries = queries;
+    this.commands = commands;
   }
 
   @PostMapping("/videos")
@@ -69,5 +74,16 @@ public class VideoController {
   @GetMapping("/videos/{id}/playback")
   PlaybackResponse playback(@PathVariable UUID id) {
     return new PlaybackResponse(queries.playbackUrl(id));
+  }
+
+  @PatchMapping("/videos/{id}")
+  VideoResponse update(CurrentUser user, @PathVariable UUID id, @Valid @RequestBody UpdateVideoRequest body) {
+    return VideoResponse.from(commands.update(user.id(), id, body.title(), body.description()));
+  }
+
+  @DeleteMapping("/videos/{id}")
+  ResponseEntity<Void> delete(CurrentUser user, @PathVariable UUID id) {
+    commands.delete(user.id(), id);
+    return ResponseEntity.noContent().build();
   }
 }
