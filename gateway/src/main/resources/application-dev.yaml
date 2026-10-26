@@ -1,0 +1,9 @@
+# Dev profile: stub identity (spec §6.3) and the HLS test player (ADR-0100).
+streaming:
+  gateway:
+    dev-identity:
+      default-user: dev-user-1
+      users:
+        "[dev-user-1]": [user]
+        "[dev-user-2]": [user]
+        "[dev-admin]": [user, admin]
