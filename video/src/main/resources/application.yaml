@@ -25,3 +25,12 @@ management:
     web:
       exposure:
         include: health,info
+
+streaming:
+  storage:
+    # Server-side calls. Compose sets http://seaweedfs:8333.
+    endpoint: http://localhost:8333
+    # Pre-signed URLs are signed for the host the client uses (spec §4.3).
+    public-endpoint: http://localhost:8333
+    access-key: devaccesskey
+    secret-key: devsecretkey
