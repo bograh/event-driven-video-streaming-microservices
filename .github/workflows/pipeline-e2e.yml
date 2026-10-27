@@ -1,0 +1,39 @@
+name: pipeline-e2e
+# The compose stack with every service, driven through the gateway (spec 2026-10-23 §7, ADR-0071).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gateway/**"
+      - "video/**"
+      - "media-processing/**"
+      - "contracts/**"
+      - "libs/**"
+      - "deploy/compose/**"
+      - "tests/e2e/**"
+      - ".github/workflows/pipeline-e2e.yml"
+  schedule:
+    - cron: "0 3 * * *" # nightly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Start the stack with the services
+        run: deploy/compose/up.sh --apps
+      - name: Pipeline end-to-end
+        run: tests/e2e/pipeline.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose/compose.yaml --profile apps logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose -f deploy/compose/compose.yaml --profile apps down -v
