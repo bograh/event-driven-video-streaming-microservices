@@ -39,7 +39,8 @@ class DevProfileGuardTest extends GatewayTest {
     assertThat(context.containsBean("devPlayerRoutes")).isFalse();
     assertThat(context.getBeanNamesForType(DevPlayerConfiguration.class)).isEmpty();
 
-    client.get().uri("/dev/player").exchange().expectStatus().isNotFound();
+    client.get().uri("/dev/player").exchange().expectStatus().isNotFound()
+        .expectBody().returnResult();
   }
 
   /** Any component in the dev package must carry exactly @Profile("dev"), so a new one can't slip through. */

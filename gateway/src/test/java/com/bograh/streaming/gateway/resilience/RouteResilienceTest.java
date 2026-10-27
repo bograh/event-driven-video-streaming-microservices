@@ -40,13 +40,15 @@ class RouteResilienceTest {
   @Test
   void aSlowAnswerTimesOutWith503() {
     // Warm up the fresh context's connections first, so only the time limit is measured.
-    client.get().uri("/videos").exchange().expectStatus().isOk();
+    client.get().uri("/videos").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
     VIDEO.delay(Duration.ofSeconds(2));
     long start = System.nanoTime();
 
     client.get().uri("/videos").exchange()
         .expectStatus().isEqualTo(503)
-        .expectHeader().valueEquals("Retry-After", "30");
+        .expectHeader().valueEquals("Retry-After", "30")
+        .expectBody().returnResult();
 
     assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(900)); // below the 1 s library default
   }
@@ -55,12 +57,14 @@ class RouteResilienceTest {
   void theBreakerOpensAfterRepeatedServerErrors() {
     VIDEO.respond(500, "{}");
     for (int i = 0; i < 10; i++) {
-      client.get().uri("/videos").exchange().expectStatus().isEqualTo(503);
+      client.get().uri("/videos").exchange().expectStatus().isEqualTo(503)
+        .expectBody().returnResult();
     }
     assertThat(VIDEO.requests()).hasSize(10);
 
     VIDEO.reset();
-    client.get().uri("/videos").exchange().expectStatus().isEqualTo(503);
+    client.get().uri("/videos").exchange().expectStatus().isEqualTo(503)
+        .expectBody().returnResult();
 
     assertThat(VIDEO.requests()).as("an open breaker does not call Video").isEmpty();
   }
@@ -69,10 +73,12 @@ class RouteResilienceTest {
   void clientErrorsDoNotOpenTheBreaker() {
     VIDEO.respond(404, "{}");
     for (int i = 0; i < 12; i++) {
-      client.get().uri("/videos/x").exchange().expectStatus().isNotFound();
+      client.get().uri("/videos/x").exchange().expectStatus().isNotFound()
+        .expectBody().returnResult();
     }
 
     VIDEO.respond(200, "[]");
-    client.get().uri("/videos").exchange().expectStatus().isOk();
+    client.get().uri("/videos").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
   }
 }

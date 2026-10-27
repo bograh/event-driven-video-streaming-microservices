@@ -14,7 +14,8 @@ class TracePropagationTest extends GatewayTest {
   @Test
   void continuesTheCallersTraceInAChildSpan() {
     client.get().uri("/videos").header("traceparent", "00-" + TRACE_ID + "-" + CALLER_SPAN + "-01")
-        .exchange().expectStatus().isOk();
+        .exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers().get("traceparent"))
         .startsWith("00-" + TRACE_ID + "-")
@@ -23,7 +24,8 @@ class TracePropagationTest extends GatewayTest {
 
   @Test
   void startsATraceWhenThereIsNone() {
-    client.get().uri("/videos").exchange().expectStatus().isOk();
+    client.get().uri("/videos").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers().get("traceparent")).matches("00-[0-9a-f]{32}-[0-9a-f]{16}-01");
   }

@@ -14,14 +14,16 @@ class IdentityHeadersTest extends GatewayTest {
         .header("X-User-Id", "attacker")
         .header("X-User-Roles", "admin")
         .header("x-user-email", "a@example.com")
-        .exchange().expectStatus().isOk();
+        .exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers()).doesNotContainKeys("x-user-id", "x-user-roles", "x-user-email");
   }
 
   @Test
   void noIdentityIsAddedOutsideTheDevProfile() {
-    client.get().uri("/videos").exchange().expectStatus().isOk();
+    client.get().uri("/videos").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers()).doesNotContainKeys("x-user-id", "x-user-roles");
   }

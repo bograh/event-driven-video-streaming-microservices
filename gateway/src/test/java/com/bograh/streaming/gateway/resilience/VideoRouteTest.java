@@ -12,13 +12,17 @@ class VideoRouteTest extends GatewayTest {
 
   @Test
   void routesVideoPathsWithTheirMethodQueryAndBody() {
-    client.get().uri("/videos?limit=5").exchange().expectStatus().isOk();
+    client.get().uri("/videos?limit=5").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
     client.post().uri("/videos").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"title\":\"t\"}")
-        .exchange().expectStatus().isOk();
+        .exchange().expectStatus().isOk()
+        .expectBody().returnResult();
     client.patch().uri("/videos/abc").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
         .exchange().expectStatus().isOk();
-    client.delete().uri("/videos/abc").exchange().expectStatus().isOk();
-    client.get().uri("/me/videos").exchange().expectStatus().isOk();
+    client.delete().uri("/videos/abc").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
+    client.get().uri("/me/videos").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.requests())
         .extracting(FakeServer.Request::method, FakeServer.Request::uri)
@@ -33,8 +37,10 @@ class VideoRouteTest extends GatewayTest {
 
   @Test
   void otherPathsAreNotRouted() {
-    client.get().uri("/other").exchange().expectStatus().isNotFound();
-    client.get().uri("/videosx").exchange().expectStatus().isNotFound();
+    client.get().uri("/other").exchange().expectStatus().isNotFound()
+        .expectBody().returnResult();
+    client.get().uri("/videosx").exchange().expectStatus().isNotFound()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.requests()).isEmpty();
   }

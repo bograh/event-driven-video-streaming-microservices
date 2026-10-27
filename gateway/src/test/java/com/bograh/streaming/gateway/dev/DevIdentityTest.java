@@ -10,7 +10,8 @@ class DevIdentityTest extends DevGatewayTest {
 
   @Test
   void addsTheDefaultUser() {
-    client.get().uri("/me/videos").exchange().expectStatus().isOk();
+    client.get().uri("/me/videos").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers())
         .containsEntry("x-user-id", "dev-user-1")
@@ -19,7 +20,8 @@ class DevIdentityTest extends DevGatewayTest {
 
   @Test
   void theDevUserHeaderPicksAConfiguredUserAndIsNotForwarded() {
-    client.get().uri("/me/videos").header("X-Dev-User", "dev-admin").exchange().expectStatus().isOk();
+    client.get().uri("/me/videos").header("X-Dev-User", "dev-admin").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers())
         .containsEntry("x-user-id", "dev-admin")
@@ -33,7 +35,8 @@ class DevIdentityTest extends DevGatewayTest {
         .header("X-User-Id", "attacker")
         .header("X-User-Roles", "admin")
         .header("X-Dev-User", "dev-user-2")
-        .exchange().expectStatus().isOk();
+        .exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers())
         .containsEntry("x-user-id", "dev-user-2")
@@ -42,7 +45,8 @@ class DevIdentityTest extends DevGatewayTest {
 
   @Test
   void noneSendsNoIdentity() {
-    client.get().uri("/videos").header("X-Dev-User", "none").exchange().expectStatus().isOk();
+    client.get().uri("/videos").header("X-Dev-User", "none").exchange().expectStatus().isOk()
+        .expectBody().returnResult();
 
     assertThat(VIDEO.lastRequest().headers()).doesNotContainKeys("x-user-id", "x-user-roles", "x-dev-user");
   }
