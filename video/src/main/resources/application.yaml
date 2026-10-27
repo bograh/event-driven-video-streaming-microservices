@@ -2,7 +2,7 @@ spring:
   application:
     name: video
   datasource:
-    url: jdbc:postgresql://localhost:5432/video
+    url: jdbc:postgresql://localhost:15432/video
     username: video
     password: video
   kafka:
@@ -32,11 +32,11 @@ management:
     tracing:
       export:
         otlp:
-          endpoint: http://localhost:4318/v1/traces # compose: http://lgtm:4318/v1/traces
+          endpoint: http://localhost:14318/v1/traces # compose: http://lgtm:4318/v1/traces
   otlp:
     metrics:
       export:
-        url: http://localhost:4318/v1/metrics # compose: http://lgtm:4318/v1/metrics
+        url: http://localhost:14318/v1/metrics # compose: http://lgtm:4318/v1/metrics
 
 streaming:
   storage:

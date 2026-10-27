@@ -116,3 +116,4 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0109](0109-dev-player-hlsjs-from-cdn.md) | The dev player loads hls.js from a CDN, pinned with Subresource Integrity | accepted |
 | [0110](0110-gateway-route-resilience.md) | Gateway routes: a breaker per route, a 10 s response timeout, no retries, and a 503 fallback | accepted |
 | [0111](0111-media-cache-headers.md) | `/media` sends no-cache for playlists and a one-hour max-age for everything else | accepted |
+| [0112](0112-remapped-local-host-ports.md) | The local stack publishes Postgres, OTLP and Kafbat on 1xxxx host ports | accepted |
