@@ -11,4 +11,11 @@ public record MediaProperties(
     @DefaultValue("us-east-1") String region,
     String accessKey,
     String secretKey,
-    @DefaultValue("media") String bucket) {}
+    @DefaultValue("media") String bucket) {
+
+  @Override
+  public String toString() {
+    return "MediaProperties[endpoint=" + endpoint + ", region=" + region + ", accessKey=" + accessKey
+        + ", secretKey=***, bucket=" + bucket + "]";
+  }
+}
