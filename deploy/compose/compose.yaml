@@ -150,6 +150,98 @@ services:
       - ./kafbat/config.yml:/etc/kafkaui/config.yml:ro
       - ../../contracts/proto:/protos:ro
 
+  # Application services: opt-in with `up.sh --apps` (ADR-0108). Only the gateway publishes a host port
+  # (ADR-0017).
+  video:
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: video/Dockerfile
+    image: streaming/video:dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/video
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      STREAMING_STORAGE_ENDPOINT: http://seaweedfs:8333
+      # Pre-signed URLs are used by clients on the host (spec §4.3).
+      STREAMING_STORAGE_PUBLIC_ENDPOINT: http://localhost:8333
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://lgtm:4318/v1/traces
+      MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://lgtm:4318/v1/metrics
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  transcoder:
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: media-processing/Dockerfile
+    image: streaming/media-processing:dev
+    command: ["transcoder"]
+    depends_on: &media-processing-depends-on
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+    environment: &media-processing-environment
+      KAFKA_BROKERS: kafka:9092
+      DATABASE_URL: postgres://media:media@postgres:5432/media?sslmode=disable
+      S3_ENDPOINT: http://seaweedfs:8333
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    healthcheck: &media-processing-healthcheck
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /healthz HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  thumbnailer:
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: media-processing/Dockerfile
+    image: streaming/media-processing:dev
+    command: ["thumbnailer"]
+    depends_on: *media-processing-depends-on
+    environment: *media-processing-environment
+    healthcheck: *media-processing-healthcheck
+
+  gateway:
+    profiles: [apps]
+    build:
+      context: ../..
+      dockerfile: gateway/Dockerfile
+    image: streaming/gateway:dev
+    depends_on:
+      video:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      # Stub identity and the dev player (spec §6.3, ADR-0100).
+      SPRING_PROFILES_ACTIVE: dev
+      STREAMING_GATEWAY_VIDEO_URI: http://video:8080
+      STREAMING_GATEWAY_MEDIA_ENDPOINT: http://seaweedfs:8333
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://lgtm:4318/v1/traces
+      MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://lgtm:4318/v1/metrics
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
 volumes:
   postgres-data:
   seaweedfs-data:
