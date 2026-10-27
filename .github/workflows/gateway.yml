@@ -1,0 +1,35 @@
+name: gateway
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gateway/**"
+      - "deploy/compose/seaweedfs/**"
+      - ".github/workflows/gateway.yml"
+      - ".github/actions/**"
+  pull_request:
+    paths:
+      - "gateway/**"
+      - "deploy/compose/seaweedfs/**"
+      - ".github/workflows/gateway.yml"
+      - ".github/actions/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-java25
+      - run: ./mvnw -B verify
+        working-directory: gateway
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f gateway/Dockerfile -t gateway:ci .

@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+          routes:
+            - id: video
+              uri: ${streaming.gateway.video-uri}
+              predicates:
+                - Path=/videos/**,/me/videos/**
+              filters:
+                # ADR-0110: 5xx, connection errors and timeouts count; the fallback answers 503.
+                - name: CircuitBreaker
+                  args:
+                    name: video
+                    fallbackUri: forward:/fallback/video
+                    statusCodes: [500, 502, 503, 504]
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:14318/v1/traces # compose: http://lgtm:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:14318/v1/metrics # compose: http://lgtm:4318/v1/metrics
+
+streaming:
+  gateway:
+    # Compose sets http://video:8080.
+    video-uri: http://localhost:8080
+    media:
+      # Compose sets http://seaweedfs:8333.
+      endpoint: http://localhost:8333
+      access-key: devaccesskey
+      secret-key: devsecretkey

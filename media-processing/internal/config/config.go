@@ -1,5 +1,5 @@
 // Package config reads the deployables' settings from the environment. The defaults match the local
-// compose stack's host ports (Kafka 29092, Postgres 5432, SeaweedFS 8333).
+// compose stack's host ports (Kafka 29092, Postgres 15432, SeaweedFS 8333).
 package config
 
 import (
@@ -67,7 +67,7 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	c := Config{
 		KafkaBrokers:           brokers,
-		DatabaseURL:            get("DATABASE_URL", "postgres://media:media@localhost:5432/media?sslmode=disable"),
+		DatabaseURL:            get("DATABASE_URL", "postgres://media:media@localhost:15432/media?sslmode=disable"),
 		S3Endpoint:             get("S3_ENDPOINT", "http://localhost:8333"),
 		S3Region:               get("S3_REGION", "us-east-1"),
 		S3AccessKey:            get("S3_ACCESS_KEY", "devaccesskey"),

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dev player</title>
+  <!-- Dev only (ADR-0100). hls.js is pinned with SRI (ADR-0109): change the version and the hash together. -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js"
+          integrity="sha384-cciJ0zi8d1uMKC2zJd7jvPY4HQt7W4ByUI/FlMkltvBi31aW61rcpVBhpmW8/NwX"
+          crossorigin="anonymous"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    video { width: min(960px, 100%); background: #000; }
+  </style>
+</head>
+<body>
+  <h1>Dev player</h1>
+  <form method="get" action="/dev/player">
+    <label>Video ID <input name="video" size="40" required></label>
+    <button type="submit">Play</button>
+  </form>
+  <p id="status-line"></p>
+  <video id="video" controls></video>
+  <script>
+    const statusLine = document.getElementById('status-line');
+    const video = document.getElementById('video');
+    const id = new URLSearchParams(location.search).get('video');
+
+    async function play(id) {
+      statusLine.textContent = 'Loading…';
+      const response = await fetch('/videos/' + encodeURIComponent(id) + '/playback');
+      if (!response.ok) throw new Error('Playback is not available (HTTP ' + response.status + ')');
+      const { url } = await response.json();
+      if (window.Hls && Hls.isSupported()) {
+        const hls = new Hls();
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) statusLine.textContent = 'Playback error: ' + data.details;
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = url;
+      } else {
+        throw new Error('This browser cannot play HLS');
+      }
+      statusLine.textContent = 'Playing ' + url;
+    }
+
+    if (id) {
+      document.querySelector('input[name=video]').value = id;
+      play(id).catch(e => { statusLine.textContent = String(e); });
+    }
+  </script>
+</body>
+</html>

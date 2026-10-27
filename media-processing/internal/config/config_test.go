@@ -16,7 +16,7 @@ func TestDefaultsPointAtTheLocalStack(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Equal(t, []string{"localhost:29092"}, c.KafkaBrokers)
-	require.Equal(t, "postgres://media:media@localhost:5432/media?sslmode=disable", c.DatabaseURL)
+	require.Equal(t, "postgres://media:media@localhost:15432/media?sslmode=disable", c.DatabaseURL)
 	require.Equal(t, "http://localhost:8333", c.S3Endpoint)
 	require.Equal(t, "us-east-1", c.S3Region)
 	require.Equal(t, "devaccesskey", c.S3AccessKey)

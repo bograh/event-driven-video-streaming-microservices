@@ -39,7 +39,7 @@ Docker and `ffmpeg`/`ffprobe` on `PATH` are required (`sudo apt install -y ffmpe
 | Variable | Default | Notes |
 |---|---|---|
 | `KAFKA_BROKERS` | `localhost:29092` | comma-separated |
-| `DATABASE_URL` | `postgres://media:media@localhost:5432/media?sslmode=disable` | the schema is chosen by the binary |
+| `DATABASE_URL` | `postgres://media:media@localhost:15432/media?sslmode=disable` | the schema is chosen by the binary |
 | `S3_ENDPOINT`, `S3_REGION` | `http://localhost:8333`, `us-east-1` | |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | `devaccesskey`, `devsecretkey` | dev only |
 | `UPLOADS_BUCKET`, `MEDIA_BUCKET` | `uploads`, `media` | |

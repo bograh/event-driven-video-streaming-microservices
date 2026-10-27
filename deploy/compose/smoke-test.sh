@@ -75,24 +75,24 @@ check_mailpit() {
 check_lgtm() {
   retry 60 2 curl -sf http://127.0.0.1:3000/api/health >/dev/null || fail "lgtm: grafana not healthy"
   local code
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:4318/v1/traces \
+  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:14318/v1/traces \
     -H 'Content-Type: application/json' -d '{"resourceSpans":[]}')
   [[ "$code" == "200" ]] || fail "lgtm: OTLP/HTTP endpoint returned $code"
   pass lgtm
 }
 
 check_kafbat() {
-  retry 60 2 sh -c "curl -sf http://127.0.0.1:8080/api/clusters | grep '\"status\":\"ONLINE\"' >/dev/null" \
+  retry 60 2 sh -c "curl -sf http://127.0.0.1:18080/api/clusters | grep '\"status\":\"ONLINE\"' >/dev/null" \
     || fail "kafbat: cluster 'local' not online"
   local id="probe-$(date +%s%N)"
   local code
   code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-    "http://127.0.0.1:8080/api/clusters/local/topics/smoke.probe.v1/messages" \
+    "http://127.0.0.1:18080/api/clusters/local/topics/smoke.probe.v1/messages" \
     -H 'Content-Type: application/json' \
     -d "{\"partition\":0,\"key\":\"$id\",\"value\":\"{\\\"probeId\\\":\\\"$id\\\",\\\"note\\\":\\\"smoke\\\"}\",\"keySerde\":\"String\",\"valueSerde\":\"ProtobufFile\"}")
   [[ "$code" == "200" ]] || fail "kafbat: producing a Probe via ProtobufFile serde returned $code"
   curl -s -N --max-time 20 \
-    "http://127.0.0.1:8080/api/clusters/local/topics/smoke.probe.v1/messages/v2?mode=LATEST&limit=20&keySerde=String&valueSerde=ProtobufFile" \
+    "http://127.0.0.1:18080/api/clusters/local/topics/smoke.probe.v1/messages/v2?mode=LATEST&limit=20&keySerde=String&valueSerde=ProtobufFile" \
     | grep "$id" | grep 'probeId' >/dev/null || fail "kafbat: Probe not decoded from protobuf"
   pass kafbat
 }
