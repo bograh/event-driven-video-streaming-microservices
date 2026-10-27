@@ -165,6 +165,10 @@ services:
         condition: service_healthy
       seaweedfs:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      seaweedfs-init:
+        condition: service_completed_successfully
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/video
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -194,6 +198,10 @@ services:
         condition: service_healthy
       seaweedfs:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      seaweedfs-init:
+        condition: service_completed_successfully
     environment: &media-processing-environment
       KAFKA_BROKERS: kafka:9092
       DATABASE_URL: postgres://media:media@postgres:5432/media?sslmode=disable
@@ -225,7 +233,7 @@ services:
     image: streaming/gateway:dev
     depends_on:
       video:
-        condition: service_started
+        condition: service_healthy
     ports:
       - "127.0.0.1:8081:8081"
     environment:
