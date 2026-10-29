@@ -11,8 +11,8 @@ All ports are bound to `127.0.0.1`. Credentials are for local development only.
 | Mailpit | SMTP `localhost:2525` (host), `mailpit:1025` (containers); UI `http://localhost:8025` | host SMTP port is 2525 because 1025 can collide with a Windows ephemeral port |
 | Grafana LGTM | UI `http://localhost:3000`, OTLP `localhost:14317` (gRPC) / `14318` (HTTP) on the host, `lgtm:4317` / `lgtm:4318` in containers | `admin`/`admin` |
 | Kafbat UI | `http://localhost:18080` | decodes Protobuf from `contracts/proto` |
-| Identity (`--apps`) | no host port; reached through the gateway under `/auth` from phase 2b (ADR-0119) | seeded admin `admin@example.com` / `admin-password-local`; gateway client secret `dev-gateway-secret`; signing key `identity/dev-signing-key.pem`. All dev-only |
-| Gateway (`--apps`) | `http://localhost:8081` | the only application port on the host (ADR-0017); dev profile: stub identity (`X-Dev-User`: `dev-user-1` default, `dev-user-2`, `dev-admin`, `none`) and `/dev/player?video={id}` |
+| Identity (`--apps`) | no host port; reached through the gateway under `http://localhost:8081/auth` (ADR-0119) | seeded admin `admin@example.com` / `admin-password-local`; gateway client secret `dev-gateway-secret`; signing key `identity/dev-signing-key.pem`. All dev-only |
+| Gateway (`--apps`) | `http://localhost:8081` | the only application port on the host (ADR-0017); sign in at `/login` (browser) or with the device flow (`cli` client, see `identity/README.md`); dev profile: `/dev/player?video={id}` |
 
 ## Commands
 

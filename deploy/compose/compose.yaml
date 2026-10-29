@@ -270,12 +270,22 @@ services:
     depends_on:
       video:
         condition: service_healthy
+      identity:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8081:8081"
     environment:
-      # Stub identity and the dev player (spec §6.3, ADR-0100).
+      # The dev HLS test player (ADR-0100).
       SPRING_PROFILES_ACTIVE: dev
       STREAMING_GATEWAY_VIDEO_URI: http://video:8080
+      # Identity's back channel; the public issuer stays http://localhost:8081/auth (ADR-0119).
+      STREAMING_GATEWAY_AUTH_IDENTITY_URI: http://identity:8080
+      STREAMING_GATEWAY_AUTH_CLIENT_SECRET: dev-gateway-secret
+      # BFF sessions (ADR-0020).
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
       STREAMING_GATEWAY_MEDIA_ENDPOINT: http://seaweedfs:8333
       MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://lgtm:4318/v1/traces
       MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://lgtm:4318/v1/metrics
