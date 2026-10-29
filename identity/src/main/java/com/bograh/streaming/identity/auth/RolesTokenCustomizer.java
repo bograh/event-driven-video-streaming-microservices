@@ -5,6 +5,7 @@ import com.bograh.streaming.identity.user.UserRecord;
 import com.bograh.streaming.identity.user.UserRepository;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -43,7 +44,9 @@ class RolesTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext> 
 
     UserRecord user = find(context.getPrincipal().getName()).orElseThrow(() -> new OAuth2AuthenticationException(
         new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT, "The user no longer exists", null)));
-    context.getClaims().claim(ROLES_CLAIM, user.roles());
+    // A mutable ArrayList: the claims are stored with the authorization, and the JDBC authorization
+    // service's Jackson allowlist rejects List.of()/List.copyOf() types when reading them back.
+    context.getClaims().claim(ROLES_CLAIM, new ArrayList<>(user.roles()));
     if (idToken) {
       context.getClaims().claims(claims -> {
         if (claims.get(JwtClaimNames.IAT) instanceof Instant issuedAt) {

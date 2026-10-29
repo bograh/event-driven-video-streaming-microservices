@@ -37,7 +37,8 @@ class SecurityConfiguration {
                   .authenticationConverter(
                       new DeviceClientAuthenticationConverter(settings.getDeviceAuthorizationEndpoint()))
                   .authenticationProvider(new DeviceClientAuthenticationProvider(clients)))
-              .deviceAuthorizationEndpoint(device -> device.verificationUri(ACTIVATE_PAGE))
+              // Absolute, from the fixed issuer (ADR-0119), so it never depends on the request's host.
+            .deviceAuthorizationEndpoint(device -> device.verificationUri(settings.getIssuer() + ACTIVATE_PAGE))
               .deviceVerificationEndpoint(verification -> verification
                   .deviceVerificationResponseHandler(new SimpleUrlAuthenticationSuccessHandler(ACTIVATED_PAGE))
                   .errorResponseHandler(new SimpleUrlAuthenticationFailureHandler(ACTIVATE_PAGE + "?error")));
