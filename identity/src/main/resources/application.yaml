@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: identity
+  datasource:
+    url: jdbc:postgresql://localhost:15432/identity
+    username: identity
+    password: identity
+  kafka:
+    bootstrap-servers: localhost:29092
+  mvc:
+    problemdetails:
+      enabled: true
+  thymeleaf:
+    cache: true
+
+server:
+  port: 8080
+  # ADR-0119: everything is under /auth, so one gateway route covers Identity.
+  servlet:
+    context-path: /auth
+    session:
+      timeout: 30m
+      cookie:
+        # ADR-0119: distinct from the gateway's SESSION cookie on /.
+        name: IDENTITY_SESSION
+        path: /auth
+        http-only: true
+        same-site: lax
+  # Redirects and absolute URLs use the gateway's public origin (ADR-0021).
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:14318/v1/traces # compose: http://lgtm:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:14318/v1/metrics # compose: http://lgtm:4318/v1/metrics
