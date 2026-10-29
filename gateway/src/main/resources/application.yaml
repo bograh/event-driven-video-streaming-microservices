@@ -8,6 +8,17 @@ spring:
           httpclient:
             connect-timeout: 2000
           routes:
+            # ADR-0119: all of Identity under /auth, path unchanged. X-Forwarded-* are added by default.
+            - id: identity
+              uri: ${streaming.gateway.auth.identity-uri}
+              predicates:
+                - Path=/auth/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: identity
+                    fallbackUri: forward:/fallback/identity
+                    statusCodes: [500, 502, 503, 504]
             - id: video
               uri: ${streaming.gateway.video-uri}
               predicates:
@@ -20,8 +31,22 @@ spring:
                     fallbackUri: forward:/fallback/video
                     statusCodes: [500, 502, 503, 504]
 
+  data:
+    redis:
+      # Compose sets redis:6379.
+      host: localhost
+      port: 6380
+
 server:
   port: 8081
+  reactive:
+    session:
+      # ADR-0116, ADR-0118. Set server.reactive.session.cookie.secure=true behind HTTPS.
+      timeout: 30m
+      cookie:
+        name: SESSION
+        http-only: true
+        same-site: lax
 
 management:
   endpoints:
@@ -43,6 +68,11 @@ management:
 
 streaming:
   gateway:
+    auth:
+      # The public issuer (ADR-0119); Identity's back-channel address (compose: http://identity:8080).
+      issuer: http://localhost:8081/auth
+      identity-uri: http://localhost:8080
+      client-secret: dev-gateway-secret # dev-only (ADR-0114)
     # Compose sets http://video:8080.
     video-uri: http://localhost:8080
     media:
