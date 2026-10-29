@@ -37,6 +37,12 @@ public final class Problems {
    * For gateway filters, which write the response themselves. {@code constantDetail} is written into the
    * JSON unescaped, so it must be a constant or configuration-controlled text, never request input.
    */
+  /** {@link #write} for 503, with {@code Retry-After} (ADR-0110). */
+  public static Mono<Void> writeUnavailable(ServerWebExchange exchange, String constantDetail) {
+    exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
+    return write(exchange, HttpStatus.SERVICE_UNAVAILABLE, constantDetail);
+  }
+
   public static Mono<Void> write(ServerWebExchange exchange, HttpStatus status, String constantDetail) {
     ServerHttpResponse response = exchange.getResponse();
     response.setStatusCode(status);
