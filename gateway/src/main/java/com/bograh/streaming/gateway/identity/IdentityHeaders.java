@@ -1,6 +1,6 @@
 package com.bograh.streaming.gateway.identity;
 
-/** The identity headers forwarded to services. The names are provisional until phase 2 (spec §4.2). */
+/** The identity headers forwarded to services (ADR-0115). */
 public final class IdentityHeaders {
 
   public static final String USER_ID = "X-User-Id";

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.bograh.streaming.gateway.testsupport.GatewayTest;
 import org.junit.jupiter.api.Test;
 
-/** Default profile: no stub, so only stripping applies (ADR-0017). */
+/** Client-sent identity headers never reach a service (ADR-0017); only the gateway sets them (ADR-0115). */
 class IdentityHeadersTest extends GatewayTest {
 
   @Test
@@ -21,7 +21,7 @@ class IdentityHeadersTest extends GatewayTest {
   }
 
   @Test
-  void noIdentityIsAddedOutsideTheDevProfile() {
+  void anonymousRequestsCarryNoIdentity() {
     client.get().uri("/videos").exchange().expectStatus().isOk()
         .expectBody().returnResult();
 

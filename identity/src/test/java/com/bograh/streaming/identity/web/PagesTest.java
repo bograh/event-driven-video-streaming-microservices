@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.bograh.streaming.identity.testsupport.IntegrationTest;
@@ -68,7 +67,7 @@ class PagesTest extends IntegrationTest {
             .queryParam("code_challenge", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
             .queryParam("code_challenge_method", "S256"))
         .andExpect(status().is3xxRedirection())
-        .andExpect(redirectedUrlPattern("**/auth/login"));
+        .andExpect(redirectedUrl(AUTH + "/login"));
   }
 
   @Test
@@ -99,7 +98,7 @@ class PagesTest extends IntegrationTest {
   void registrationResumesASignInInProgress() throws Exception {
     MockHttpSession session = new MockHttpSession();
     mvc.perform(get(AUTH + "/welcome").contextPath(AUTH).session(session).accept(MediaType.TEXT_HTML))
-        .andExpect(redirectedUrlPattern("**/auth/login"));
+        .andExpect(redirectedUrl(AUTH + "/login"));
 
     String location = register(session, Users.email(), "Ada", Users.PASSWORD, Users.PASSWORD)
         .andReturn().getResponse().getRedirectedUrl();

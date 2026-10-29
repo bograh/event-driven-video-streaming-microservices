@@ -8,13 +8,15 @@ import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.RouterFunctions;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
-/** The CircuitBreaker filter forwards here when the Video route fails or its breaker is open (ADR-0110). */
+/** The CircuitBreaker filters forward here when a route fails or its breaker is open (ADR-0110). */
 @Configuration(proxyBeanMethods = false)
 public class FallbackConfiguration {
 
   @Bean
   RouterFunction<ServerResponse> fallbackRoutes() {
     return RouterFunctions.route(RequestPredicates.path("/fallback/video"),
-        request -> Problems.serviceUnavailable("The video service is unavailable"));
+            request -> Problems.serviceUnavailable("The video service is unavailable"))
+        .andRoute(RequestPredicates.path("/fallback/identity"),
+            request -> Problems.serviceUnavailable("The identity service is unavailable"));
   }
 }

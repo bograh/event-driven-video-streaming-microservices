@@ -18,7 +18,7 @@ compose host ports. The image: `docker build -f video/Dockerfile .` from the rep
 
 ## API
 
-Identity comes from the gateway's `X-User-Id` and `X-User-Roles` headers (provisional, spec §4.2).
+Identity comes from the gateway's `X-User-Id` and `X-User-Roles` headers (ADR-0017, ADR-0115).
 Errors are RFC 9457 problem details.
 
 | Method and path | Who | Result |

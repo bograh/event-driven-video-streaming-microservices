@@ -18,7 +18,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.ClassUtils;
 
 /**
- * Fails the build if a dev-only bean can load outside the dev profile (spec §6.3, architecture spec §4.4).
+ * Fails the build if a dev-only bean can load outside the dev profile (ADR-0100). Phase 2 removed the stub
+ * identity (ADR-0072); the guard stays for the player and anything added to the dev package later.
  * Runs in the default profile.
  */
 class DevProfileGuardTest extends GatewayTest {
@@ -26,13 +27,6 @@ class DevProfileGuardTest extends GatewayTest {
   private static final String DEV_PACKAGE = "com.bograh.streaming.gateway.dev";
 
   @Autowired ApplicationContext context;
-
-  @Test
-  void devBeansDoNotLoadOutsideTheDevProfile() {
-    assertThat(context.getBeansOfType(DevIdentityFilter.class)).isEmpty();
-    assertThat(context.getBeansOfType(DevIdentityProperties.class)).isEmpty();
-    assertThat(context.getBeanNamesForType(DevIdentityConfiguration.class)).isEmpty();
-  }
 
   @Test
   void thePlayerIsNotServedOutsideTheDevProfile() {
@@ -67,7 +61,7 @@ class DevProfileGuardTest extends GatewayTest {
         .<Class<?>>map(name -> ClassUtils.resolveClassName(name, getClass().getClassLoader()))
         .toList();
 
-    assertThat(components).contains(DevIdentityConfiguration.class, DevPlayerConfiguration.class);
+    assertThat(components).contains(DevPlayerConfiguration.class);
     for (Class<?> type : components) {
       Profile profile = AnnotationUtils.findAnnotation(type, Profile.class);
       assertThat(profile).as("%s has @Profile", type.getName()).isNotNull();

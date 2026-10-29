@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2DeviceVerificationAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.web.SecurityFilterChain;
@@ -37,8 +38,17 @@ class SecurityConfiguration {
                   .authenticationConverter(
                       new DeviceClientAuthenticationConverter(settings.getDeviceAuthorizationEndpoint()))
                   .authenticationProvider(new DeviceClientAuthenticationProvider(clients)))
-              .deviceAuthorizationEndpoint(device -> device.verificationUri(ACTIVATE_PAGE))
+              // Absolute, from the fixed issuer (ADR-0119), so it never depends on the request's host.
+              .deviceAuthorizationEndpoint(device -> device.verificationUri(settings.getIssuer() + ACTIVATE_PAGE))
               .deviceVerificationEndpoint(verification -> verification
+                  // The library always asks for consent on the device flow; honour the client's setting
+                  // instead, as the authorization code flow does (ADR-0114: first-party, no consent).
+                  .authenticationProviders(providers -> providers.forEach(provider -> {
+                    if (provider instanceof OAuth2DeviceVerificationAuthenticationProvider device) {
+                      device.setAuthorizationConsentRequired(context ->
+                          context.getRegisteredClient().getClientSettings().isRequireAuthorizationConsent());
+                    }
+                  }))
                   .deviceVerificationResponseHandler(new SimpleUrlAuthenticationSuccessHandler(ACTIVATED_PAGE))
                   .errorResponseHandler(new SimpleUrlAuthenticationFailureHandler(ACTIVATE_PAGE + "?error")));
         })
