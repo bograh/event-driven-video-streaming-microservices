@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.bograh.streaming.gateway.testsupport.FakeServer;
 import com.bograh.streaming.gateway.testsupport.GatewayTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 class VideoRouteTest extends GatewayTest {
@@ -14,14 +15,17 @@ class VideoRouteTest extends GatewayTest {
   void routesVideoPathsWithTheirMethodQueryAndBody() {
     client.get().uri("/videos?limit=5").exchange().expectStatus().isOk()
         .expectBody().returnResult();
-    client.post().uri("/videos").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"title\":\"t\"}")
+    String user = bearer("user-1", "user");
+    client.post().uri("/videos").header(HttpHeaders.AUTHORIZATION, user)
+        .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"title\":\"t\"}")
         .exchange().expectStatus().isOk()
         .expectBody().returnResult();
-    client.patch().uri("/videos/abc").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+    client.patch().uri("/videos/abc").header(HttpHeaders.AUTHORIZATION, user)
+        .contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
         .exchange().expectStatus().isOk();
-    client.delete().uri("/videos/abc").exchange().expectStatus().isOk()
+    client.delete().uri("/videos/abc").header(HttpHeaders.AUTHORIZATION, user).exchange().expectStatus().isOk()
         .expectBody().returnResult();
-    client.get().uri("/me/videos").exchange().expectStatus().isOk()
+    client.get().uri("/me/videos").header(HttpHeaders.AUTHORIZATION, user).exchange().expectStatus().isOk()
         .expectBody().returnResult();
 
     assertThat(VIDEO.requests())
@@ -37,9 +41,11 @@ class VideoRouteTest extends GatewayTest {
 
   @Test
   void otherPathsAreNotRouted() {
-    client.get().uri("/other").exchange().expectStatus().isNotFound()
+    client.get().uri("/other").header(HttpHeaders.AUTHORIZATION, bearer("user-1", "user"))
+        .exchange().expectStatus().isNotFound()
         .expectBody().returnResult();
-    client.get().uri("/videosx").exchange().expectStatus().isNotFound()
+    client.get().uri("/videosx").header(HttpHeaders.AUTHORIZATION, bearer("user-1", "user"))
+        .exchange().expectStatus().isNotFound()
         .expectBody().returnResult();
 
     assertThat(VIDEO.requests()).isEmpty();
@@ -49,7 +55,8 @@ class VideoRouteTest extends GatewayTest {
   void clientErrorsPassThroughUnchanged() {
     VIDEO.respond(409, "{\"status\":409,\"detail\":\"wrong state\"}");
 
-    client.post().uri("/videos/abc/complete-upload").exchange()
+    client.post().uri("/videos/abc/complete-upload").header(HttpHeaders.AUTHORIZATION, bearer("user-1", "user"))
+        .exchange()
         .expectStatus().isEqualTo(409)
         .expectBody().jsonPath("$.detail").isEqualTo("wrong state");
   }

@@ -8,6 +8,7 @@ import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTest
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.testcontainers.containers.GenericContainer;
 
 /**
  * Base class for gateway integration tests. Keep the configuration identical in every subclass (no extra
@@ -23,6 +24,15 @@ public abstract class GatewayTest {
 
   /** Stands in for Video. Shared by every subclass, like the context. */
   protected static final FakeServer VIDEO = FakeServer.start();
+  /** Stands in for Identity: JWKS, token endpoint and pages. */
+  protected static final FakeIdentity IDENTITY = FakeIdentity.start();
+  /** The BFF session store (ADR-0020). */
+  private static final GenericContainer<?> REDIS =
+      new GenericContainer<>("redis:8.10.2-alpine").withExposedPorts(6379);
+
+  static {
+    REDIS.start();
+  }
 
   @Autowired protected WebTestClient client;
   @LocalServerPort protected int port;
@@ -30,11 +40,21 @@ public abstract class GatewayTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("streaming.gateway.video-uri", VIDEO::uri);
+    registry.add("streaming.gateway.auth.identity-uri", IDENTITY::uri);
+    registry.add("streaming.gateway.auth.issuer", () -> TestTokens.ISSUER);
+    registry.add("spring.data.redis.host", REDIS::getHost);
+    registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
     Storage.registerProperties(registry);
   }
 
   @BeforeEach
-  void resetVideo() {
+  void resetFakes() {
     VIDEO.reset();
+    IDENTITY.reset();
+  }
+
+  /** {@code Authorization} value for a valid bearer token (ADR-0114). */
+  protected static String bearer(String userId, String... roles) {
+    return "Bearer " + TestTokens.bearer(userId, roles);
   }
 }
