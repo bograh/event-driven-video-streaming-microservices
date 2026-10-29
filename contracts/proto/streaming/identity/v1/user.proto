@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package streaming.identity.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/bograh/event-driven-video-streaming-microservices/contracts/go/streaming/identity/v1;identityv1";
+option java_multiple_files = true;
+option java_package = "com.bograh.streaming.contracts.identity.v1";
+
+// User is the full state of a user, carried by every Identity event and by the
+// compacted state topic (ADR-0064, ADR-0065). Consumers apply it only if version
+// is higher than the one they hold (ADR-0032).
+message User {
+  // A UUID; also the `sub` claim of the user's tokens (ADR-0115).
+  string user_id = 1;
+  // Lower-cased (ADR-0124).
+  string email = 2;
+  string display_name = 3;
+  // Lower-case role names; always includes "user" (ADR-0058, ADR-0115).
+  repeated string roles = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+// UserRegistered: a new account, by sign-up or the admin seed.
+message UserRegistered {
+  User user = 1;
+}
+
+// UserDetailsChanged: the email, display name or roles changed.
+message UserDetailsChanged {
+  User user = 1;
+}
+
+// UserDeleted: the account was deleted; user is the final state, with its
+// version bumped. The state topic gets a tombstone.
+message UserDeleted {
+  User user = 1;
+}
