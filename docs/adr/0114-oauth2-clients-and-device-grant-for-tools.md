@@ -26,7 +26,7 @@ Chosen option: "the device authorization grant" for tools, and two clients now. 
 | `gateway` | confidential (`client_secret_basic`) | authorization code + PKCE, refresh token | the BFF session path |
 | `cli` | public (no secret) | device code | API tools, scripts, the end-to-end test |
 
-* Both request the scopes `openid` and `profile`.
+* `gateway` requests the scopes `openid` and `profile`. `cli` requests only `profile`: Spring Authorization Server rejects `openid` on the device grant, which issues no ID token (found while building phase 2a).
 * `cli` gets no refresh tokens: Spring Authorization Server doesn't let public clients use them unless they're DPoP-bound. When the 5-minute access token expires (ADR-0116), the user runs the device flow again. Bernard chose this on 2026-10-29, over longer `cli` tokens or custom public-client refresh code.
 * With the device flow, the CLI shows a user code. The user approves it in the browser, through the normal login and an Identity device-verification page. The end-to-end test runs the same flow with a cookie jar.
 * The mobile public client (authorization code + PKCE, custom-scheme redirect) is registered when a mobile app is built.

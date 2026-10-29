@@ -27,14 +27,14 @@ The issuer is `streaming.identity.issuer` (default `http://localhost:8081/auth`)
 | Client | Type | Grants | Used by |
 |---|---|---|---|
 | `gateway` | confidential, `client_secret_basic` | authorization code + PKCE, refresh token (rotated) | the gateway's BFF session |
-| `cli` | public | device code (no refresh tokens) | API tools, scripts, the end-to-end test |
+| `cli` | public | device code (no refresh tokens), scope `profile` only | API tools, scripts, the end-to-end test |
 
 Access and ID tokens live 5 minutes and refresh tokens 8 hours (ADR-0116). Tokens are RS256 JWTs whose
 `sub` is the user ID and whose `roles` claim lists the user's roles (ADR-0115).
 
 A device-flow session from a shell:
 
-    curl -s -d client_id=cli -d scope=openid http://localhost:8081/auth/oauth2/device_authorization
+    curl -s -d client_id=cli -d scope=profile http://localhost:8081/auth/oauth2/device_authorization
     # open verification_uri_complete in a browser, sign in, then poll:
     curl -s -d grant_type=urn:ietf:params:oauth:grant-type:device_code -d client_id=cli \
          -d device_code=<device_code> http://localhost:8081/auth/oauth2/token

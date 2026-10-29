@@ -7,7 +7,12 @@ import com.bograh.streaming.identity.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
@@ -71,13 +76,19 @@ class RegistrationController {
     return "redirect:/welcome";
   }
 
-  /** Like a form login: a new session ID (no fixation), and no password in the stored principal. */
+  /**
+   * Like a form login: a new session ID (no fixation), no password in the stored principal, and the
+   * password factor with its time, which Spring Security 7 needs for the ID token's {@code auth_time}.
+   */
   private void signIn(UserRecord user, HttpServletRequest request, HttpServletResponse response) {
     request.getSession();
     request.changeSessionId();
     User principal = (User) AccountUserDetailsService.toUserDetails(user);
     principal.eraseCredentials();
-    var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
+    List<GrantedAuthority> authorities = new ArrayList<>(principal.getAuthorities());
+    authorities.add(FactorGrantedAuthority.withAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
+        .issuedAt(Instant.now()).build());
+    var authentication = UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
     authentication.setDetails(detailsSource.buildDetails(request));
     SecurityContext context = SecurityContextHolder.createEmptyContext();
     context.setAuthentication(authentication);

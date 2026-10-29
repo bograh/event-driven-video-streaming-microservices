@@ -79,7 +79,7 @@ class AuthorizationServerConfiguration {
         .clientId(CLI_CLIENT_ID)
         .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
         .authorizationGrantType(AuthorizationGrantType.DEVICE_CODE)
-        .scope(OidcScopes.OPENID)
+        // Not openid: Spring Authorization Server rejects it on the device grant (no ID token there).
         .scope(OidcScopes.PROFILE)
         .clientSettings(ClientSettings.builder().requireAuthorizationConsent(false).build())
         .tokenSettings(tokens)

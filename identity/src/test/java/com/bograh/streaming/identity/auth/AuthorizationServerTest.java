@@ -122,7 +122,7 @@ class AuthorizationServerTest extends IntegrationTest {
     JsonNode authorization = json.readTree(mvc.perform(post(AUTH + "/oauth2/device_authorization").contextPath(AUTH)
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
             .param("client_id", "cli")
-            .param("scope", "openid profile"))
+            .param("scope", "profile"))
         .andExpect(status().isOk())
         .andReturn().getResponse().getContentAsString());
     assertThat(authorization.get("verification_uri").asString()).isEqualTo(ISSUER + "/activate");

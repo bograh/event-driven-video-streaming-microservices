@@ -118,7 +118,7 @@ All are keyed by user ID (ADR-0033). There are no consumers yet, so there are no
   | Client | Settings |
   |---|---|
   | `gateway` | confidential; redirect URI `http://localhost:8081/login/oauth2/code/identity`; post-logout redirect URI `http://localhost:8081/`; PKCE required |
-  | `cli` | public; device code grant only, so no refresh tokens (ADR-0114) |
+  | `cli` | public; device code grant only, so no refresh tokens; scope `profile` only, since `openid` isn't allowed on the device grant (ADR-0114) |
 
 * **Tokens (ADR-0116):**
   * access tokens are self-contained JWTs that live 5 min;

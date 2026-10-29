@@ -12,9 +12,15 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
@@ -72,9 +78,16 @@ public final class OAuthFlows {
     return json.readTree(body);
   }
 
-  /** Spring's own User named by the user ID, as form login produces (spec §4.3). */
+  /**
+   * Spring's own User named by the user ID, with the password factor form login adds (spec §4.3). Spring
+   * Security 7 takes the ID token's {@code auth_time} from that factor.
+   */
   public static User principal(UserRecord account) {
-    User principal = (User) AccountUserDetailsService.toUserDetails(account);
+    UserDetails details = AccountUserDetailsService.toUserDetails(account);
+    List<GrantedAuthority> authorities = new ArrayList<>(details.getAuthorities());
+    authorities.add(FactorGrantedAuthority.withAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY)
+        .issuedAt(Instant.now()).build());
+    User principal = (User) User.withUserDetails(details).authorities(authorities).build();
     principal.eraseCredentials();
     return principal;
   }
