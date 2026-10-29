@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect a device</title>
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<main>
+  <h1>Connect a device</h1>
+  <p>Enter the code your device or command-line tool shows. You'll sign in first if you haven't.</p>
+  <p class="alert" th:if="${param.error}" role="alert">That code is wrong or has expired.</p>
+  <form method="get" th:action="@{/oauth2/device_verification}">
+    <label for="user_code">Code</label>
+    <input id="user_code" name="user_code" type="text" autocomplete="off" required autofocus
+           th:value="${param.user_code != null ? param.user_code[0] : ''}">
+    <button type="submit">Continue</button>
+  </form>
+</main>
+</body>
+</html>
