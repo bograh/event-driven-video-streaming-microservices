@@ -36,3 +36,7 @@ kafka:
               "media-processing.thumbnail-generated.v1.video.redrive": streaming.mediaprocessing.v1.ThumbnailGenerated
               "media-processing.thumbnail-failed.v1.video.dlt": streaming.mediaprocessing.v1.ThumbnailFailed
               "media-processing.thumbnail-failed.v1.video.redrive": streaming.mediaprocessing.v1.ThumbnailFailed
+              "identity.user-registered.v1": streaming.identity.v1.UserRegistered
+              "identity.user-details-changed.v1": streaming.identity.v1.UserDetailsChanged
+              "identity.user-deleted.v1": streaming.identity.v1.UserDeleted
+              "identity.user-state.v1": streaming.identity.v1.User

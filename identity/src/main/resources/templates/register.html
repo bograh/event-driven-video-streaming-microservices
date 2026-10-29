@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create an account</title>
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<main>
+  <h1>Create an account</h1>
+  <form method="post" th:action="@{/register}" th:object="${form}">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" th:field="*{email}" required autofocus>
+    <p class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+
+    <label for="displayName">Display name</label>
+    <input id="displayName" type="text" autocomplete="nickname" maxlength="50" th:field="*{displayName}" required>
+    <p class="error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}"></p>
+
+    <label for="password">Password (at least 12 characters)</label>
+    <input id="password" type="password" autocomplete="new-password" minlength="12" maxlength="128"
+           th:field="*{password}" required>
+    <p class="error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+
+    <label for="confirmPassword">Confirm password</label>
+    <input id="confirmPassword" type="password" autocomplete="new-password" th:field="*{confirmPassword}" required>
+    <p class="error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></p>
+
+    <button type="submit">Create account</button>
+  </form>
+  <p class="alt">Already have an account? <a th:href="@{/login}">Sign in</a></p>
+</main>
+</body>
+</html>

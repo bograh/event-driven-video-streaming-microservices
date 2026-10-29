@@ -117,3 +117,15 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0110](0110-gateway-route-resilience.md) | Gateway routes: a breaker per route, a 10 s response timeout, no retries, and a 503 fallback | accepted |
 | [0111](0111-media-cache-headers.md) | `/media` sends no-cache for playlists and a one-hour max-age for everything else | accepted |
 | [0112](0112-remapped-local-host-ports.md) | The local stack publishes Postgres, OTLP and Kafbat on 1xxxx host ports | accepted |
+| [0113](0113-self-sign-up-without-email-verification.md) | Self sign-up through Identity, with no email verification until Notification exists | accepted |
+| [0114](0114-oauth2-clients-and-device-grant-for-tools.md) | OAuth2 clients: the gateway BFF client and a CLI client using the device authorization grant | accepted |
+| [0115](0115-identity-header-and-claim-names.md) | Identity headers stay `X-User-Id` and `X-User-Roles`; JWTs carry `sub` and a `roles` claim | accepted |
+| [0116](0116-token-lifetimes-and-refresh-rotation.md) | Five-minute access tokens, rotating eight-hour refresh tokens, and a 30-minute BFF session idle timeout | accepted |
+| [0117](0117-reject-requests-with-cookie-and-bearer.md) | The gateway rejects requests that carry both a session cookie and a bearer token | accepted |
+| [0118](0118-csrf-cookie-to-header-token.md) | CSRF on the BFF path: a cookie-to-header token and a `SameSite=Lax` session cookie | accepted |
+| [0119](0119-identity-under-auth-prefix.md) | Identity is served under `/auth` on the gateway origin, and the issuer includes the prefix | accepted |
+| [0120](0120-identity-pages-with-thymeleaf.md) | Identity's login, registration and device pages are Thymeleaf pages | accepted |
+| [0121](0121-signing-key-from-configuration.md) | Identity signs tokens with an RSA key from configuration, identified by a key ID | accepted |
+| [0122](0122-account-endpoints-and-deletion.md) | Identity's account endpoints are under `/auth/account`; deleting an account publishes `user-deleted` | accepted |
+| [0123](0123-unauthenticated-401-and-login-entry.md) | Unauthenticated API calls get 401; browser login starts at `/login` and ends at `/logout` | accepted |
+| [0124](0124-email-login-and-password-rule.md) | Users sign in with their email address; passwords have at least 12 characters | accepted |
