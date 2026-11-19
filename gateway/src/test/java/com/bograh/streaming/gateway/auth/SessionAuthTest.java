@@ -23,7 +23,7 @@ class SessionAuthTest extends GatewayTest {
 
   @BeforeEach
   void newBrowser() {
-    browser = new Browser(client);
+    browser = new Browser(client, port);
   }
 
   @Test

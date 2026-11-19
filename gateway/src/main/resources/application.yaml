@@ -5,10 +5,13 @@ spring:
     gateway:
       server:
         webflux:
+          # The X-Forwarded-* filter exists only when this is set (Spring Cloud Gateway 5). The gateway is the
+          # edge (ADR-0016), so no upstream proxy is trusted: client-sent X-Forwarded-* values are replaced.
+          trusted-proxies: "^$"
           httpclient:
             connect-timeout: 2000
           routes:
-            # ADR-0119: all of Identity under /auth, path unchanged. X-Forwarded-* are added by default.
+            # ADR-0119: all of Identity under /auth, path unchanged. X-Forwarded-* are added (see trusted-proxies).
             - id: identity
               uri: ${streaming.gateway.auth.identity-uri}
               predicates:

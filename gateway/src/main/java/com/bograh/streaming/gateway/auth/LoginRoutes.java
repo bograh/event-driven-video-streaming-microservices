@@ -23,7 +23,7 @@ public class LoginRoutes {
   private static final URI AUTHORIZE = URI.create("/oauth2/authorization/" + SecurityConfiguration.REGISTRATION_ID);
 
   @Bean
-  RouterFunction<ServerResponse> loginRoutes() {
+  RouterFunction<ServerResponse> loginRouter() {
     return RouterFunctions.route(RequestPredicates.GET("/login"), request -> request.session()
         .doOnNext(session -> {
           String returnTo = safeReturnTo(request.queryParam("returnTo").orElse(null));

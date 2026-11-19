@@ -15,20 +15,23 @@ import org.springframework.web.util.UriComponentsBuilder;
 public final class Browser {
 
   private final WebTestClient client;
+  private final URI base;
   private final Map<String, String> cookies = new LinkedHashMap<>();
 
-  public Browser(WebTestClient client) {
+  /** {@code port} is the gateway's: a relative {@link URI} isn't resolved against WebTestClient's base URL. */
+  public Browser(WebTestClient client, int port) {
     this.client = client;
+    this.base = URI.create("http://localhost:" + port);
   }
 
   public EntityExchangeResult<byte[]> get(String uri) {
-    return send(c -> c.get().uri(URI.create(uri)));
+    return send(c -> c.get().uri(base.resolve(uri)));
   }
 
   /** An unsafe request; {@code csrf} echoes the XSRF-TOKEN cookie in X-XSRF-TOKEN (ADR-0118). */
   public EntityExchangeResult<byte[]> post(String uri, boolean csrf) {
     return send(c -> {
-      var spec = c.post().uri(URI.create(uri));
+      var spec = c.post().uri(base.resolve(uri));
       if (csrf && cookies.containsKey("XSRF-TOKEN")) spec.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
       return spec;
     });
