@@ -1,5 +1,6 @@
 name: contracts
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["contracts/**", ".github/workflows/contracts.yml", ".github/actions/**"]

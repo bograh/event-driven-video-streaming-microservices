@@ -1,5 +1,6 @@
 name: compose
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["deploy/compose/**", "contracts/proto/**", ".github/workflows/compose.yml"]

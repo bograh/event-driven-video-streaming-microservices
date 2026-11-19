@@ -1,5 +1,6 @@
 name: libs-go-messaging
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["libs/go/messaging/**", ".github/workflows/libs-go-messaging.yml", ".github/actions/**"]
