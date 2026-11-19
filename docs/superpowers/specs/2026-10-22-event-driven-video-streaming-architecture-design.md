@@ -190,7 +190,7 @@ Sources: [ADR-0060, ADR-0061, ADR-0062, ADR-0064, ADR-0065, ADR-0067]. Each cons
 ### 5.3 Copies vs reactions [ADR-0065]
 
 * **Keeping a copy** (e.g. Engagement's videos and users; Notification's video owners and email addresses): read the **state topic** from the beginning and keep following it, applying through the version guard.
-* **Reacting to a fact** (e.g. sending a "ready" email, deleting a user's likes): consume the **event topic**. A newly deployed reacting consumer starts at the **latest** offset so it doesn't react to old facts.
+* **Reacting to a fact** (e.g. sending a "ready" email, deleting a user's likes): consume the **event topic**. Every group starts at the **earliest** offset [ADR-0107]; side effects that only matter while fresh, such as email, are skipped for old events [ADR-0125].
 * A consumer starting after a state tombstone was compacted never sees that deletion. That's harmless, because it never sees the entity either.
 
 ### 5.4 Outbox [ADR-0034]
@@ -370,7 +370,7 @@ Every step is idempotent (already-deleted videos are skipped). Uploads still in 
 
 ### 6.9 Bootstrapping a new consumer [ADR-0065]
 
-A new or rebuilt copy-keeping consumer reads `video.video-state.v1` / `identity.user-state.v1` from offset 0, then keeps following them. Reaction consumers start new groups at latest.
+A new or rebuilt copy-keeping consumer reads `video.video-state.v1` / `identity.user-state.v1` from offset 0, then keeps following them. Reaction consumers also start new groups at earliest, with freshness cutoffs [ADR-0125].
 
 ---
 
@@ -463,6 +463,8 @@ The gateway maps `/media/{videoId}/**` to `media/{videoId}/**`, so thumbnails ar
 | **7. AWS** | IaC, compute, managed Kafka, SMTP provider, CDN |
 
 Each phase starts with its own short round of questions and ADRs, then its own spec and plan.
+
+Each service's reaction to user deletion is built in that service's phase; phase 5 adds Video's and the cascade test [ADR-0126]. Sub-phases and the work before phase 3 are in [ADR-0169].
 
 ---
 

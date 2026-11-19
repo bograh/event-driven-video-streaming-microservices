@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (no-verification outcome superseded by ADR-0131)
 date: 2026-10-29
 decision-makers: Bernard Ograh
 ---

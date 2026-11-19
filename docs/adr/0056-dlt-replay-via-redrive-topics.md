@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (CLI path refined by ADR-0162)
 date: 2026-10-22
 decision-makers: Bernard Ograh
 ---

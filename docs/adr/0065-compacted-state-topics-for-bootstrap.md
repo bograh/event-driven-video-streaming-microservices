@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (reacting-consumer start offset superseded by ADR-0125; deletion in copies detailed by ADR-0127)
 date: 2026-10-22
 decision-makers: Bernard Ograh
 ---

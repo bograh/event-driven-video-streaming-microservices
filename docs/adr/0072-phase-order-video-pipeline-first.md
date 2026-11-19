@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (user-deletion reactions moved into phases 3 and 4 by ADR-0126)
 date: 2026-10-22
 decision-makers: Bernard Ograh
 ---

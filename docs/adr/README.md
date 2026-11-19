@@ -60,7 +60,7 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0053](0053-views-via-outbox-with-session-constraint.md) | `VideoViewed` is published through the outbox, with a unique playback-session constraint in Engagement | accepted |
 | [0054](0054-topic-naming-convention.md) | Topic naming: `<owning-service>.<event>.v<major>` | accepted; DLT naming superseded by [0055](0055-dead-letter-topic-per-consumer-group.md) |
 | [0055](0055-dead-letter-topic-per-consumer-group.md) | One dead-letter topic per consumer group: `<topic>.<consumer-group>.dlt` | accepted |
-| [0056](0056-dlt-replay-via-redrive-topics.md) | DLT replay copies records to a per-group redrive topic, driven by a generic CLI and an admin API endpoint | accepted |
+| [0056](0056-dlt-replay-via-redrive-topics.md) | DLT replay copies records to a per-group redrive topic, driven by a generic CLI and an admin API endpoint | accepted; CLI path refined by [0162](0162-replay-cli-uses-operations-api.md) |
 | [0057](0057-operations-service-hosts-replay-api.md) | A new Go Operations service hosts the replay API | accepted |
 | [0058](0058-admin-role-managed-by-identity.md) | Admin access is authorised by an `admin` role managed by Identity | accepted |
 | [0059](0059-admin-dashboard-in-main-spa-later.md) | The admin dashboard is an admin section of the main SPA, built later | accepted |
@@ -69,14 +69,14 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0062](0062-engagement-event-partition-keys.md) | Engagement events use the default entity-ID partition key (comment ID; `videoId:userId` for likes) | accepted |
 | [0063](0063-notification-routing-and-inbox.md) | Notification routing per event, with a stored in-app inbox | accepted |
 | [0064](0064-identity-publishes-user-events.md) | Identity publishes user lifecycle events with full user state | accepted |
-| [0065](0065-compacted-state-topics-for-bootstrap.md) | Compacted state topics per entity let new or rebuilt consumers bootstrap | accepted |
+| [0065](0065-compacted-state-topics-for-bootstrap.md) | Compacted state topics per entity let new or rebuilt consumers bootstrap | accepted; reacting start offset superseded by [0125](0125-earliest-offset-with-freshness-cutoff-for-reactions.md) |
 | [0066](0066-user-deletion-full-cascade.md) | User deletion cascades fully through events | accepted |
 | [0067](0067-sse-fan-out-via-kafka-broadcast.md) | SSE fan-out across Notification instances uses a Kafka broadcast topic | accepted |
 | [0068](0068-opentelemetry-with-grafana-lgtm.md) | Observability: OpenTelemetry everywhere, Grafana LGTM stack locally | accepted |
 | [0069](0069-kafbat-ui-for-local-kafka.md) | Kafbat UI for browsing Kafka locally | accepted |
 | [0070](0070-test-pyramid-with-real-infrastructure.md) | Testing: a pyramid with real infrastructure via Testcontainers, plus explicit failure-scenario tests | accepted |
 | [0071](0071-github-actions-path-filtered-ci.md) | CI on GitHub Actions with path-filtered workflows per service | accepted |
-| [0072](0072-phase-order-video-pipeline-first.md) | Phase order: foundations, then the video pipeline with stubbed identity, then Identity | accepted |
+| [0072](0072-phase-order-video-pipeline-first.md) | Phase order: foundations, then the video pipeline with stubbed identity, then Identity | accepted; cascade placement amended by [0126](0126-user-deletion-reactions-built-in-each-services-phase.md) |
 | [0073](0073-shared-plumbing-library-per-language.md) | One internal plumbing library per language, shared by that language's services | accepted |
 | [0074](0074-video-viewed-keyed-by-video-id.md) | Exception: `engagement.video-viewed.v1` is keyed by video ID | accepted |
 | [0075](0075-catalogue-and-counts-publicly-readable.md) | The video catalogue and counts are publicly readable | accepted |
@@ -117,7 +117,7 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0110](0110-gateway-route-resilience.md) | Gateway routes: a breaker per route, a 10 s response timeout, no retries, and a 503 fallback | accepted |
 | [0111](0111-media-cache-headers.md) | `/media` sends no-cache for playlists and a one-hour max-age for everything else | accepted |
 | [0112](0112-remapped-local-host-ports.md) | The local stack publishes Postgres, OTLP and Kafbat on 1xxxx host ports | accepted |
-| [0113](0113-self-sign-up-without-email-verification.md) | Self sign-up through Identity, with no email verification until Notification exists | accepted |
+| [0113](0113-self-sign-up-without-email-verification.md) | Self sign-up through Identity, with no email verification until Notification exists | accepted; verification added by [0131](0131-phase-3-notification-scope.md) |
 | [0114](0114-oauth2-clients-and-device-grant-for-tools.md) | OAuth2 clients: the gateway BFF client and a CLI client using the device authorization grant | accepted |
 | [0115](0115-identity-header-and-claim-names.md) | Identity headers stay `X-User-Id` and `X-User-Roles`; JWTs carry `sub` and a `roles` claim | accepted |
 | [0116](0116-token-lifetimes-and-refresh-rotation.md) | Five-minute access tokens, rotating eight-hour refresh tokens, and a 30-minute BFF session idle timeout | accepted |
@@ -129,3 +129,48 @@ The format is [MADR](https://adr.github.io/madr/). See ADR-0000.
 | [0122](0122-account-endpoints-and-deletion.md) | Identity's account endpoints are under `/auth/account`; deleting an account publishes `user-deleted` | accepted |
 | [0123](0123-unauthenticated-401-and-login-entry.md) | Unauthenticated API calls get 401; browser login starts at `/login` and ends at `/logout` | accepted |
 | [0124](0124-email-login-and-password-rule.md) | Users sign in with their email address; passwords have at least 12 characters | accepted |
+| [0125](0125-earliest-offset-with-freshness-cutoff-for-reactions.md) | Reacting consumers also start from the earliest offset; side effects that only matter while fresh are skipped for old events | accepted |
+| [0126](0126-user-deletion-reactions-built-in-each-services-phase.md) | Each service's reaction to user deletion is built in the phase that builds the service | accepted |
+| [0127](0127-copies-apply-state-topic-deletions-as-versioned-tombstones.md) | Copies apply a state-topic deletion as a tombstone that keeps the last version and drops personal data | accepted |
+| [0128](0128-engagement-contracts-land-before-phase-3.md) | Engagement's contracts and topics land in their own change before Notification consumes them | accepted |
+| [0129](0129-engagement-events-carry-full-state.md) | Engagement's events carry the video owner, the comment body, the full state with a version, and a deletion reason | accepted |
+| [0130](0130-shared-messaging-metrics-contract.md) | Both messaging libraries emit one shared set of messaging metrics, added before phase 3 | accepted |
+| [0131](0131-phase-3-notification-scope.md) | Phase 3 scope: video outcomes, comments and likes, deletions, a welcome email and email verification | accepted |
+| [0132](0132-email-verification-via-event-with-one-time-token.md) | Identity requests verification emails with an event that carries a one-time token | accepted |
+| [0133](0133-unverified-users-can-sign-in-but-not-write.md) | Unverified users can sign in and read, but can't upload, comment or like | accepted |
+| [0134](0134-notification-keeps-a-video-copy.md) | Notification keeps a copy of videos built from the video state topic | accepted |
+| [0135](0135-separate-consumer-groups-for-inbox-and-email.md) | Notification uses separate consumer groups for inbox items and for email | accepted |
+| [0136](0136-gateway-enforces-email-verified-claim.md) | The gateway refuses content-creating requests from unverified users, using an `email_verified` claim | accepted |
+| [0137](0137-reaction-consumers-wait-for-copies-to-catch-up.md) | Reaction consumers start after the service's copies catch up; a missing entity at run time is a transient error | accepted |
+| [0138](0138-inbox-items-store-type-and-parameters-with-uuidv7-ids.md) | Inbox items store a type and parameters, rendered when read, with UUIDv7 IDs | accepted |
+| [0139](0139-inbox-retention-90-days.md) | Inbox items are kept for 90 days | accepted |
+| [0140](0140-broadcast-record-carries-full-inbox-item.md) | The inbox broadcast record carries the full item, and its reader lives in Notification | accepted |
+| [0141](0141-sse-streams-capped-and-closed-on-user-deletion.md) | Live-push streams close after 15 minutes, close at once when the user is deleted, and are limited to five per user | accepted |
+| [0142](0142-one-inbox-item-per-like.md) | Each like creates its own inbox item | accepted |
+| [0143](0143-notification-deployable-and-gateway-routes.md) | Notification is one Go deployable; the gateway routes `/notifications/**` and a stream route with no timeout | accepted |
+| [0144](0144-email-templates-library-and-freshness-cutoffs.md) | Email uses embedded Go templates and go-mail; video-outcome and welcome emails expire after 24 hours | accepted |
+| [0145](0145-flat-comments-add-and-delete-only.md) | Comments are flat and can only be added or deleted | accepted |
+| [0146](0146-comment-deletion-by-author-or-owner.md) | A comment can be deleted by its author or by the video's owner, and is removed outright | accepted |
+| [0147](0147-engagement-keeps-a-user-copy.md) | Engagement keeps a copy of users for authors' display names | accepted |
+| [0148](0148-views-require-a-ready-video.md) | A view report is accepted only for a READY video in Engagement's copy | accepted |
+| [0149](0149-views-rows-kept-35-days-without-user-id.md) | Engagement's view rows are kept 35 days and never store the viewer's user ID | accepted |
+| [0150](0150-view-threshold.md) | A playback counts as a view after 30 seconds or half the video, whichever is shorter | accepted |
+| [0151](0151-analytics-keeps-totals-and-daily-buckets.md) | Analytics keeps a total and daily view counts per video, bucketed by the view's own time | accepted |
+| [0152](0152-analytics-deletes-counts-with-a-tombstone.md) | Analytics deletes a video's counts when the video is deleted, and keeps a tombstone for 35 days | accepted |
+| [0153](0153-stored-offset-batch-mode-in-go-library.md) | The Go messaging library gets a batch mode that stores offsets in Postgres, and also commits them to Kafka for visibility | accepted |
+| [0154](0154-engagement-and-analytics-as-video-sub-resources.md) | Engagement and Analytics are reached as sub-resources of `/videos/{id}` | accepted |
+| [0155](0155-gateway-rate-limits-views-likes-comments.md) | The gateway rate-limits view reports, likes and comments using Redis | accepted |
+| [0156](0156-phase-4-defaults-and-split.md) | Phase 4 defaults and sub-phases | accepted |
+| [0157](0157-users-deleted-before-phase-5-not-reconciled.md) | Users deleted before Video handles user deletion are not reconciled | accepted |
+| [0158](0158-video-deletes-a-users-videos-one-at-a-time.md) | On user deletion, Video deletes the user's videos one transaction per video | accepted |
+| [0159](0159-kafka-erasure-bound-30-days.md) | A deleted user's personal data is gone from Kafka within 30 days | accepted |
+| [0160](0160-cascade-completion-observed-by-tests-and-traces.md) | The cascade's completion is observed by the end-to-end test and by tracing, not by events | accepted |
+| [0161](0161-account-deletion-stays-immediate.md) | Account deletion stays immediate, with no grace period | accepted |
+| [0162](0162-replay-cli-uses-operations-api.md) | The replay CLI is a client of the Operations API, signed in with the device flow | accepted |
+| [0163](0163-operations-replay-api-synchronous-and-capped.md) | The Operations replay API runs replays inside the request, capped at 1,000 records per call | accepted |
+| [0164](0164-replay-audit-headers-and-log.md) | Replays are audited by record headers and one structured log line | accepted |
+| [0165](0165-operations-computes-consumer-lag.md) | Operations computes consumer lag and DLT counts and exports them as metrics | accepted |
+| [0166](0166-grafana-alerts-to-mailpit.md) | Grafana alert rules, provisioned from files, email alerts to Mailpit | accepted |
+| [0167](0167-provisioned-dashboard-and-log-export.md) | A provisioned messaging dashboard, and logs exported to Loki over OpenTelemetry | accepted |
+| [0168](0168-failure-suite-with-test-only-fault-switch.md) | The failure suite runs compose scenarios, using a test-only fault switch for dead-letter and replay tests | accepted |
+| [0169](0169-sub-phases-for-phases-3-and-5.md) | Delivery order before phase 3, and the sub-phases of phases 3 and 5 | accepted |
