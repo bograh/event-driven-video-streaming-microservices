@@ -1,5 +1,6 @@
 name: media-processing
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:

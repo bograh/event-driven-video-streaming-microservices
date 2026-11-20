@@ -1,5 +1,6 @@
 name: partitioning
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["tests/partitioning/**", ".github/workflows/partitioning.yml", ".github/actions/**"]

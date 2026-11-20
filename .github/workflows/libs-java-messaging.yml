@@ -1,5 +1,6 @@
 name: libs-java-messaging
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["libs/java/messaging/**", ".github/workflows/libs-java-messaging.yml", ".github/actions/**"]

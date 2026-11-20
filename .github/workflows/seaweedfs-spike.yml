@@ -1,5 +1,6 @@
 name: seaweedfs-spike
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ["spikes/seaweedfs/**", "deploy/compose/seaweedfs/**", ".github/workflows/seaweedfs-spike.yml", ".github/actions/**"]
